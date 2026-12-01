@@ -1,0 +1,115 @@
+// In-browser stand-in for the bits of Foundry v14 the module touches, for the visual checks (tools/visual.mjs).
+// Builds the stand-in interface, loads the module's real scripts, fires init → ready, then opens a "view".
+import { foundryDOM, fakeActors, fakeUsers, OPTIONAL_MODULES } from "./standin-dom.mjs";
+
+const MOD = "khitans-multiverse-ui";
+const getP = (o, p) => String(p).split(".").reduce((x, k) => x?.[k], o);
+
+export async function boot(q) {
+  const isGM = q.get("player") !== "1", lang = q.get("lang") ?? "en", full = q.get("full") === "1";
+  const systemId = q.get("system") ?? "test-system-alpha", view = q.get("view") ?? "main";
+  const translations = await (await fetch(`/modules/${MOD}/lang/${lang}.json`)).json();
+
+  const users = fakeUsers(isGM), actors = fakeActors(systemId);
+  const { iface, extras } = foundryDOM({ full, actors, users });
+  document.body.className = `vtt game system-${systemId} theme-dark`;
+  document.body.innerHTML = `<div id="board"></div><div id="hud" class="themed theme-dark"></div><div id="interface" class="interface">${iface}</div>${extras}`;
+
+  const hooks = {};
+  const Hooks = {
+    on: (n, f) => (hooks[n] ??= []).push({ f }), once: (n, f) => (hooks[n] ??= []).push({ f, once: true }), off() {},
+    callAll(n, ...a) { for (const h of [...(hooks[n] ?? [])]) { if (h.once) hooks[n].splice(hooks[n].indexOf(h), 1); try { h.f(...a); } catch (e) { console.error(`hook ${n}`, e); } } return true; },
+  };
+  hooks.call = Hooks.callAll;
+  const values = { "core.uiConfig": { colorScheme: { applications: "dark", interface: "dark" } } }, reg = {};
+  if (q.get("logo")) values[`${MOD}.logo`] = q.get("logo");
+  const coll = (arr) => { const m = new Map(arr.map(x => [x.id, x])); m.contents = arr; return m; };
+  class ApplicationV2 {
+    static DEFAULT_OPTIONS = {};
+    #state = 0;
+    constructor(o = {}) { this.options = { ...this.constructor.DEFAULT_OPTIONS, ...o }; }
+    get state() { return this.#state; }
+    get element() { return this._el; }
+    async render() {
+      const o = this.options;
+      if (!this._el) {
+        const el = document.createElement(o.tag ?? "div");
+        el.id = o.id; el.className = `application ${(o.classes ?? []).join(" ")}`;
+        el.innerHTML = `<header class="window-header"><i class="window-icon ${o.window?.icon ?? ""}"></i><h1 class="window-title">${game.i18n.localize(o.window?.title ?? "")}</h1><button type="button" class="header-control icon fa-solid fa-xmark"></button></header><section class="window-content ${(o.window?.contentClasses ?? []).join(" ")}"></section>`;
+        el.style.cssText = `left:${q.get("winx") ?? 420}px;top:120px;width:${o.position?.width ?? 400}px`;
+        document.body.append(el); this._el = el;
+        el.addEventListener("click", ev => { const a = ev.target.closest("[data-action]")?.dataset.action; const fn = o.actions?.[a]; if (fn) fn.call(this, ev); });
+      }
+      this._replaceHTML(await this._renderHTML(), this._el.querySelector(".window-content"));
+      this.#state = 2; Hooks.callAll("renderApplicationV2", this, this._el); return this;
+    }
+  }
+  const settings = {
+    register(ns, k, c) { reg[`${ns}.${k}`] = c; if (!(`${ns}.${k}` in values)) values[`${ns}.${k}`] = c.default; },
+    registerMenu() {}, get: (ns, k) => values[`${ns}.${k}`],
+    async set(ns, k, v) { values[`${ns}.${k}`] = v; reg[`${ns}.${k}`]?.onChange?.(v); return v; },
+    settings: { has: k => k in reg || k === "core.uiConfig" },
+  };
+  const modules = new Map([[MOD, { id: MOD, active: true, version: "dev" }]]);
+  if (full) for (const m of OPTIONAL_MODULES) modules.set(m.id, { ...m, active: true });
+  Object.assign(globalThis, {
+    Hooks,
+    game: {
+      version: "14.370", ready: false, settings, modules, user: { ...users[0] }, users: coll(users), actors: coll(actors),
+      i18n: { lang, has: k => typeof getP(translations, k) === "string", localize: k => getP(translations, k) ?? k,
+        format: (k, d) => String(getP(translations, k) ?? k).replace(/\{(\w+)\}/g, (_, x) => d?.[x] ?? "") },
+      world: { id: "w", title: "The Drowned Coast Campaign" }, system: { id: systemId, version: "1" },
+    },
+    foundry: {
+      utils: { deepClone: o => structuredClone(o), getProperty: getP, saveDataToFile: () => {} },
+      applications: { api: { ApplicationV2 }, sidebar: { Sidebar: { TABS: {} } } },
+    },
+    ui: { notifications: { info() {}, warn() {}, error() {} } },
+  });
+
+  await import(`/modules/${MOD}/scripts/main.js`);
+  Hooks.callAll("init"); Hooks.callAll("setup"); game.ready = true; Hooks.callAll("ready");
+  await new Promise(r => setTimeout(r, 100));
+  if (full) { Hooks.callAll("renderApplicationV2", {}, document.getElementById("party-monitor-dock")); Hooks.callAll("renderApplicationV2", {}, document.getElementById("simple-timekeeping")); }
+  if (full && q.get("party")) await settings.set(MOD, "partyHud", JSON.parse(q.get("party")));
+  const api = game.modules.get(MOD).api;
+  const show = (tab) => { for (const s of document.querySelectorAll(".sidebar-tab")) s.classList.toggle("active", s.dataset.tab === tab);
+    for (const b of document.querySelectorAll("#sidebar-tabs [data-tab]")) { const on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); } };
+  switch (view) {
+    case "actors": show("actors"); break;
+    case "scenes": document.body.classList.add("standin-nav-open"); break;
+    case "players": document.getElementById("kmui-players-btn")?.click(); break;
+    case "tabs": await api.tabs(); break;
+    case "party-config": await api.party(); break;
+    case "journal": openJournal(); break;
+    case "combat": document.getElementById("combat-dock").style.display = ""; document.body.classList.add("ctd-dock-visible"); break;
+  }
+  api.rebuild();
+  await new Promise(r => setTimeout(r, 400));
+  document.body.dataset.ready = "1";
+}
+
+function openJournal() {
+  const el = document.createElement("div");
+  el.className = "application sheet journal-entry"; el.id = "journal-standin";
+  el.style.cssText = "left:380px;top:90px;width:820px;height:640px";
+  el.innerHTML = `<header class="window-header"><i class="window-icon fa-solid fa-book-open"></i><h1 class="window-title">Ship's Log</h1><button type="button" class="header-control icon fa-solid fa-xmark"></button></header>
+  <section class="window-content">
+    <aside class="journal-sidebar"><search><input type="search" placeholder="Search"><button type="button" class="inline-control icon fa-solid fa-xmark"></button></search>
+      <nav class="toc"><ol>
+        <li class="page active"><div class="page-heading"><span class="page-index">1</span><span class="page-title">The Map</span></div></li>
+        <li class="page"><div class="page-heading"><span class="page-index">2</span><span class="page-title">Crew Rumours</span></div><a class="heading-link">Below deck</a></li>
+        <li class="page"><div class="page-heading"><span class="page-index">3</span><span class="page-title">Secrets</span></div></li>
+      </ol></nav>
+      <footer class="action-buttons flexrow"><button type="button" class="icon fa-solid fa-gear"></button><button type="button" class="create">Add Page</button></footer></aside>
+    <section class="journal-entry-content"><header class="journal-header"><input class="title" value="Ship's Log"></header>
+      <div class="journal-entry-pages"><article class="journal-entry-page text"><section class="journal-page-content">
+        <h1>The Drowned Coast</h1><p>Salt-stained pages describe a coast where the tide never fully goes out. <a class="content-link"><i class="fa-solid fa-user"></i> Captain Vex</a> marked three anchorages.</p>
+        <h2>Anchorages</h2><h3>Gull Rock</h3><p>Safe in fair weather, deadly in a storm. Roll <a class="inline-roll">1d20</a> for the reef.</p>
+        <h4>Supplies</h4><table><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Rope</td><td>2 s</td></tr><tr><td>Lantern oil</td><td>5 s</td></tr></tbody></table>
+        <hr><blockquote>“The sea keeps what it takes.” — old sailor's saying</blockquote>
+        <section class="secret"><p>Only the GM knows: the lighthouse keeper is a ghost.</p></section><a href="#">plain link</a>
+      </section></article></div></section>
+  </section>`;
+  document.body.append(el);
+}

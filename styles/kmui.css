@@ -1,0 +1,921 @@
+/* =====================================================================
+   Khitan's Multiverse UI — stylesheet. System-agnostic: Styles only Foundry's own interface
+   and the optional modules listed in the README; never a game system's sheets.
+   Loaded by the module script as a plain (unlayered) stylesheet at the end
+   of <head>: it wins over module styles (which Foundry puts in a cascade
+   layer) without needing !important. The few rules that must beat other
+   modules' !important rules live in "@layer variables" at the end: for
+   !important declarations an early layer wins over later layers and over
+   unlayered styles (Custom CSS module).
+   Everything is scoped to body.kmui, so turning the UI off removes it all.
+   ===================================================================== */
+
+@font-face { font-family: "KMUI Alegreya"; font-weight: 400; font-style: normal; src: url(../fonts/alegreya-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "KMUI Alegreya"; font-weight: 400; font-style: italic; src: url(../fonts/alegreya-latin-400-italic.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "KMUI Alegreya"; font-weight: 700; font-style: normal; src: url(../fonts/alegreya-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "KMUI Alegreya SC"; font-weight: 400; src: url(../fonts/alegreya-sc-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "KMUI Alegreya SC"; font-weight: 700; src: url(../fonts/alegreya-sc-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+
+/* ------------------------------------------------------------------ tokens */
+body.kmui {
+  --kmui-wood: #7a4e2d; --kmui-wood-hi: #9a6a40; --kmui-wood-lo: #5a3820; --kmui-wood-deep: #3e2614;
+  --kmui-gold-hi: #f8e2a2; --kmui-gold: #d0a24d; --kmui-gold-lo: #85601f;
+  --kmui-paper: #f7f0de; --kmui-paper-2: #efe3c6; --kmui-paper-line: #cdb48a; --kmui-card: rgba(255, 250, 238, .95);
+  --kmui-ink: #2b2118; --kmui-ink-soft: #5e4b37;
+  --kmui-on-wood: #fff6e2; --kmui-on-wood-dim: #f0dcb6;
+  --kmui-teal: #11968e; --kmui-teal-hi: #41f9f1; --kmui-teal-lo: #0a5f5a; --kmui-teal-ink: #0b6d67;
+  --kmui-amber: #c9921d;
+  --kmui-glass: rgba(40, 26, 16, .66);
+  --kmui-title-font: "KMUI Alegreya SC", "KMUI Alegreya", Georgia, serif;
+  --kmui-head-font: "KMUI Alegreya", Georgia, serif;
+  --kmui-body-font: "Signika", "Segoe UI", sans-serif;
+  /* geometry (compact overrides below) */
+  --kmui-btn: 34px; --kmui-slot: 46px; --kmui-bar-h: 52px; --kmui-logo-h: 74px;
+  --kmui-sb-w: 320px; --kmui-calbar-h: 14px; --kmui-ribbon-h: 46px; --kmui-ribbon-on: 60px; --kmui-edge: 11px;
+  --kmui-wood-bg: linear-gradient(180deg, rgba(255, 230, 190, .16), transparent 45%, rgba(0, 0, 0, .22)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='120'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.2' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.17  0 0 0 0 0.08  0 0 0 2.2 -0.7'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"),
+    #7a4e2d;
+}
+body.kmui.kmui-compact {
+  --kmui-btn: 29px; --kmui-slot: 40px; --kmui-bar-h: 44px; --kmui-logo-h: 56px;
+  --kmui-sb-w: 280px; --kmui-ribbon-h: 40px; --kmui-ribbon-on: 52px; --kmui-edge: 8px;
+}
+/* no logo set: the scene controls start right under the top bar */
+body.kmui.kmui-no-logo { --kmui-logo-h: calc(var(--kmui-bar-h) - 12px); }
+body.kmui.kmui-has-calendar { --kmui-calbar-h: 56px; }
+body.kmui.kmui-compact.kmui-has-calendar { --kmui-calbar-h: 50px; }
+
+/* ------------------------------------------------------------------ frame layer
+   A sibling just before #interface; the script sets its z-index one step
+   below the interface's sections (never touch #interface's own stacking). */
+body.kmui #kmui-frame-layer { position: fixed; inset: 0; pointer-events: none; }
+body.kmui #kmui-frame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
+body.kmui #kmui-chrome > * { pointer-events: auto; }
+
+/* ------------------------------------------------------------------ top bar */
+body.kmui #kmui-logo { position: fixed; left: 10px; top: 5px; z-index: 5; line-height: 0; user-select: none; pointer-events: none !important; }
+body.kmui #kmui-logo[hidden] { display: none; }
+body.kmui #kmui-logo img { height: var(--kmui-logo-h); width: auto; max-width: 240px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .7)); }
+body.kmui #kmui-title { position: fixed; left: 50%; top: 7px; transform: translateX(-50%); z-index: 5; pointer-events: none !important; }
+body.kmui #kmui-title .kmui-title-text { font: 700 19px/1.6 var(--kmui-title-font); letter-spacing: 1.8px; color: var(--kmui-on-wood); text-shadow: 0 1px 0 #000; white-space: nowrap; }
+body.kmui #kmui-title .kmui-title-text::before, body.kmui #kmui-title .kmui-title-text::after { content: "◆"; color: var(--kmui-teal-hi); font-size: 8px; vertical-align: 4px; margin: 0 9px; }
+body.kmui.kmui-compact #kmui-title .kmui-title-text { font-size: 15px; letter-spacing: 1.2px; }
+body.kmui #kmui-calbar { position: fixed; right: 16px; top: 0; width: var(--kmui-sb-w); height: var(--kmui-calbar-h); pointer-events: none !important; }
+
+/* the "dropdown button" look shared by the scene and players buttons */
+body.kmui .kmui-ddbtn,
+body.kmui #scene-navigation-viewed > li.scene {
+  height: var(--kmui-btn); display: inline-flex; align-items: center; gap: 8px; padding: 0 11px; box-sizing: border-box; cursor: pointer;
+  border-radius: 6px; font: 700 15px var(--kmui-head-font); color: var(--kmui-on-wood);
+  background: linear-gradient(180deg, rgba(0, 0, 0, .3), rgba(0, 0, 0, .14));
+  border: 1px solid rgba(0, 0, 0, .45); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 230, 180, .15);
+}
+body.kmui .kmui-ddbtn:hover, body.kmui #scene-navigation-viewed > li.scene:hover { border-color: var(--kmui-gold); }
+body.kmui #kmui-players-btn { position: fixed; top: calc((var(--kmui-bar-h) - var(--kmui-btn)) / 2 + 1px); left: var(--kmui-players-left, 300px); z-index: 6; }
+body.kmui #kmui-players-btn > i.fa-users { color: var(--kmui-gold-hi); font-size: 13px; }
+body.kmui #kmui-players-btn .kmui-dots { display: flex; }
+body.kmui #kmui-players-btn .kmui-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); border: 1px solid rgba(0, 0, 0, .6); margin-left: -2px; }
+body.kmui #kmui-players-btn .kmui-dot:first-child { margin-left: 2px; }
+body.kmui .kmui-caret { color: var(--kmui-gold-hi); font-size: 11px; }
+body.kmui.kmui-players-open #kmui-players-btn { border-color: var(--kmui-gold); }
+
+/* ------------------------------------------------------------------ scene navigation → dropdown
+   Foundry's own navigation (with Monk's Scene Navigation or without),
+   moved to the top bar. Its menus, right-click menus and levels all keep working. */
+body.kmui #scene-navigation {
+  position: fixed; top: calc((var(--kmui-bar-h) - var(--kmui-btn)) / 2 + 1px); left: var(--kmui-nav-left, 130px); z-index: 6;
+  display: flex; flex-direction: row; align-items: center; gap: 5px; width: auto; height: auto; max-height: none; padding: 0; margin: 0;
+}
+body.kmui #scene-navigation > menu { display: flex; flex-direction: row; gap: 4px; margin: 0; padding: 0; list-style: none; }
+body.kmui #scene-navigation-viewed > li.scene .scene-name { max-width: 240px; }
+body.kmui #scene-navigation-viewed > li.scene::before { content: ""; width: 9px; height: 9px; flex: none; background: var(--kmui-teal-hi); transform: rotate(45deg); box-shadow: 0 0 6px var(--kmui-teal-hi); }
+body.kmui #scene-navigation-active > li.scene {
+  height: calc(var(--kmui-btn) - 6px); display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 12px; cursor: pointer;
+  font: 700 12.5px var(--kmui-body-font); color: var(--kmui-on-wood); background: rgba(17, 150, 142, .35); border: 1px solid rgba(65, 249, 241, .55);
+}
+body.kmui #scene-navigation .scene-players { display: inline-flex; gap: 2px; margin: 0; padding: 0; }
+/* the user's colour can be anything: dark ink on a light mix of it always reads (≥ 4.5:1), the ring keeps the colour */
+body.kmui #scene-navigation .scene-player { width: 16px; height: 16px; border-radius: 50%; font: 700 9px/14px var(--kmui-body-font); text-align: center; color: var(--kmui-ink);
+  background: color-mix(in srgb, var(--color-bg, #555) 45%, #fff); border: 1px solid var(--color-bg, #000); box-sizing: border-box; }
+body.kmui #scene-navigation > a.ui-control {
+  width: calc(var(--kmui-btn) - 8px); height: calc(var(--kmui-btn) - 8px); display: grid; place-items: center; border-radius: 5px; color: var(--kmui-gold-hi);
+  background: rgba(0, 0, 0, .22); border: 1px solid rgba(0, 0, 0, .4); position: static; margin: 0;
+}
+body.kmui #scene-navigation > a.ui-control:hover { border-color: var(--kmui-gold); color: #fff; }
+body.kmui #scene-navigation-expand { order: 5; }
+/* the list of scenes opens under the button */
+body.kmui #scene-navigation .inactive-container { position: absolute; top: calc(var(--kmui-btn) + 8px); left: 0; width: max-content; min-width: 220px; max-width: 360px; max-height: 70vh; overflow-y: auto; }
+body.kmui.kmui-nav-open #scene-navigation .inactive-container {
+  padding: 6px; border-radius: 8px; background: var(--kmui-card); border: 1px solid var(--kmui-gold);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 10px 24px rgba(0, 0, 0, .5);
+}
+body.kmui #scene-navigation .inactive-container menu { flex-direction: column; gap: 2px; margin: 0; padding: 0; }
+body.kmui #scene-navigation .inactive-container li.scene {
+  display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 9px; border-radius: 5px; cursor: pointer; background: none; border: 0;
+  font: 15px var(--kmui-head-font); color: var(--kmui-ink); box-shadow: none; height: auto; width: auto;
+}
+body.kmui #scene-navigation .inactive-container li.scene:hover { background: rgba(17, 150, 142, .1); }
+body.kmui #scene-navigation .inactive-container li.scene.view { color: var(--kmui-teal-ink); font-weight: 700; background: rgba(17, 150, 142, .14); }
+body.kmui #scene-navigation .inactive-container li.scene.active::after { content: "\f140"; font: 900 11px "Font Awesome 6 Pro", "Font Awesome 6 Free"; margin-left: auto; color: var(--kmui-teal-ink); }
+body.kmui #scene-navigation .inactive-container :is(.folder, .folder-header, header) { color: var(--kmui-ink-soft); font: 700 11px var(--kmui-body-font); text-transform: uppercase; letter-spacing: .6px; background: none; }
+body.kmui #scene-navigation .inactive-container ul, body.kmui #scene-navigation .inactive-container ol { margin: 0 0 0 14px; padding: 0; }
+
+/* ------------------------------------------------------------------ players → dropdown
+   Foundry's own players list (with Break Time and the latency / fps line)
+   shown as a dropdown under the players button. */
+body.kmui #players {
+  position: fixed; top: calc(var(--kmui-bar-h) + 4px); left: var(--kmui-players-menu-left, 300px); bottom: auto; z-index: 80;
+  width: max-content; min-width: 210px; max-width: 340px; padding: 6px; margin: 0; border-radius: 8px;
+  background: var(--kmui-card); border: 1px solid var(--kmui-gold); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 10px 24px rgba(0, 0, 0, .5);
+  color: var(--kmui-ink); font-family: var(--kmui-body-font);
+}
+body.kmui #players .players-list { margin: 0; padding: 0; gap: 1px; }
+body.kmui #players li.player { padding: 4px 8px; border-radius: 5px; font: 15px var(--kmui-head-font); color: var(--kmui-ink); align-items: center; }
+body.kmui #players li.player:hover { background: rgba(17, 150, 142, .1); }
+body.kmui #players li.player.self { font-weight: 700; }
+body.kmui #players-inactive li.player { opacity: .6; }
+body.kmui #players #players-inactive { border-bottom: 1px solid var(--kmui-paper-line); padding-bottom: 4px; margin-bottom: 4px; }
+body.kmui #players .breaktime-button { margin: 6px 2px 2px; padding: 5px 9px; border-radius: 6px; font: 700 13px var(--kmui-head-font); color: var(--kmui-ink); cursor: pointer;
+  background: linear-gradient(180deg, #fffaf0, #efe2c4); border: 1px solid #9a7646; text-align: center; }
+body.kmui #players #performance-stats { margin-top: 6px; padding: 5px 6px 0; border-top: 1px solid var(--kmui-paper-line); gap: 10px; align-items: center; font-size: 12px; color: var(--kmui-ink-soft); }
+body.kmui #players #performance-stats label { color: var(--kmui-ink-soft); }
+body.kmui #players #performance-stats button { color: var(--kmui-teal-ink); }
+
+/* ------------------------------------------------------------------ scene controls */
+body.kmui #ui-left-column-1 { padding-top: calc(var(--kmui-logo-h) + 12px); }
+body.kmui #scene-controls { gap: 6px; }
+body.kmui #scene-controls menu { gap: 5px; }
+body.kmui #scene-controls li { width: var(--kmui-btn); height: var(--kmui-btn); }
+body.kmui #scene-controls button.ui-control,
+body.kmui #hotbar .hotbar-controls button.ui-control,
+body.kmui #hotbar-page-controls button {
+  width: var(--kmui-btn); height: var(--kmui-btn); min-height: 0; padding: 0; margin: 0; display: grid; place-items: center; box-sizing: border-box;
+  border-radius: 6px; color: var(--kmui-on-wood); font-size: calc(var(--kmui-btn) * .41);
+  background: linear-gradient(180deg, rgba(255, 235, 200, .14), rgba(0, 0, 0, .22)), var(--kmui-wood-lo);
+  border: 1px solid var(--kmui-gold-lo); box-shadow: inset 0 1px 0 rgba(255, 235, 190, .22), 0 1px 2px rgba(0, 0, 0, .5);
+}
+body.kmui #scene-controls button.ui-control:hover,
+body.kmui #hotbar .hotbar-controls button.ui-control:hover { border-color: var(--kmui-gold-hi); color: var(--kmui-gold-hi); }
+body.kmui #scene-controls button.ui-control:is([aria-pressed="true"], .active) {
+  color: #fff; border-color: var(--kmui-gold-hi);
+  background: linear-gradient(180deg, #2fc9bf, var(--kmui-teal) 55%, var(--kmui-teal-lo));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 9px rgba(65, 249, 241, .55), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+body.kmui #scene-controls button.ui-control img { width: 62%; height: 62%; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6)); }
+
+/* ------------------------------------------------------------------ macro bar */
+body.kmui #ui-bottom { padding-bottom: 4px; }
+body.kmui #hotbar { gap: 6px; align-items: center; height: auto; }
+body.kmui #action-bar { gap: 4px; }
+body.kmui #action-bar .slot {
+  width: var(--kmui-slot); height: var(--kmui-slot); flex: 0 0 var(--kmui-slot); border-radius: 5px; box-sizing: border-box;
+  background: rgba(20, 12, 6, .26); border: 1px solid rgba(0, 0, 0, .4);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 230, 180, .18);
+}
+body.kmui #action-bar .slot.open { background: rgba(0, 0, 0, .22); box-shadow: inset 0 1px 4px rgba(0, 0, 0, .55); border-color: rgba(0, 0, 0, .45); }
+body.kmui #action-bar .slot:hover { border-color: var(--kmui-teal); box-shadow: 0 0 0 2px rgba(17, 150, 142, .35); }
+body.kmui #action-bar .slot .slot-icon { border-radius: 4px; }
+body.kmui #action-bar .slot .key { font: 700 10px var(--kmui-body-font); color: var(--kmui-on-wood); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+body.kmui #action-bar .slot.open .key { color: var(--kmui-on-wood-dim); text-shadow: none; }
+body.kmui #hotbar .hotbar-controls { gap: 4px; }
+body.kmui #hotbar .hotbar-controls button.ui-control { width: calc(var(--kmui-slot) / 2 - 2px); height: calc(var(--kmui-slot) / 2 - 2px); font-size: 10px; border-radius: 5px; }
+body.kmui #hotbar-page-controls button { width: 20px; height: 14px; font-size: 9px; background: none; border: 0; box-shadow: none; color: var(--kmui-gold-hi); }
+body.kmui #hotbar-page-controls { align-items: center; gap: 0; justify-content: center; }
+body.kmui #hotbar-page-controls .hotbar-page-number { font: 700 13px var(--kmui-title-font); color: var(--kmui-on-wood); }
+
+/* ------------------------------------------------------------------ sidebar: ribbons + see-through content */
+body.kmui #sidebar-tabs {
+  position: fixed; top: var(--kmui-calbar-h); right: 16px; width: var(--kmui-sb-w); height: auto; z-index: 20;
+  padding: 0; margin: 0; background: none; border: 0; box-shadow: none;
+}
+body.kmui #sidebar-tabs > menu { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 1px; width: 100%; height: auto; margin: 0; padding: 0; }
+/* 0.1.12: ribbons share the chat width, so hiding tabs makes the rest wider (up to 46px);
+   the icon grows with the ribbon (container query units). */
+body.kmui #sidebar-tabs > menu > li { flex: 1 1 0; min-width: 0; max-width: 46px; height: auto; display: flex; justify-content: center; container-type: inline-size; }
+body.kmui #sidebar-tabs > menu > li > :is(button, a) {
+  width: 100%; height: var(--kmui-ribbon-h); min-height: 0; margin: 0; padding: 0 0 12px; border: 0; border-radius: 0; box-sizing: border-box; position: relative;
+  display: flex; align-items: flex-end; justify-content: center; color: #f6ead0; font-size: clamp(11px, 48cqi, 19px); line-height: 1; cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 30%, transparent 70%, rgba(0, 0, 0, .3)), linear-gradient(180deg, #6b2f26, #8a3d30);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); box-shadow: none; transition: height .15s;
+}
+body.kmui #sidebar-tabs > menu > li:nth-child(3n+2) > :is(button, a) { background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 30%, transparent 70%, rgba(0, 0, 0, .3)), linear-gradient(180deg, #2f4a3a, #3e6450); }
+body.kmui #sidebar-tabs > menu > li:nth-child(3n) > :is(button, a) { background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 30%, transparent 70%, rgba(0, 0, 0, .3)), linear-gradient(180deg, #5a4524, #7c5f30); }
+body.kmui #sidebar-tabs > menu > li > :is(button, a)::after { content: ""; position: absolute; inset: 0 3px 6px; border-left: 1px dashed rgba(240, 210, 140, .55); border-right: 1px dashed rgba(240, 210, 140, .55); pointer-events: none; }
+body.kmui #sidebar-tabs > menu > li > :is(button, a):hover { height: calc(var(--kmui-ribbon-h) + 6px); color: #fff; }
+body.kmui #sidebar-tabs > menu > li > :is(button, a):is(.active, [aria-pressed="true"], [aria-selected="true"]) {
+  height: var(--kmui-ribbon-on); color: #fff;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent 30%, transparent 70%, rgba(0, 0, 0, .25)), linear-gradient(180deg, #0f7d76, #17a89f);
+}
+body.kmui #sidebar-tabs > menu > li > :is(button, a)[data-action="toggleState"],
+body.kmui #sidebar-tabs > menu > li:last-child > :is(button, a):not([data-tab]) { background: linear-gradient(180deg, #4a3020, #6a4a30); }
+body.kmui #sidebar-tabs .notification-pip { position: absolute; top: 4px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--kmui-teal-hi); box-shadow: 0 0 4px var(--kmui-teal-hi); }
+
+body.kmui #sidebar { background: none; border: 0; box-shadow: none; }
+body.kmui #sidebar-content {
+  --kmui-sb-top: calc(var(--kmui-calbar-h) + var(--kmui-ribbon-on) + 10px);
+  width: var(--kmui-sb-w); margin: var(--kmui-sb-top) 16px 0 0; padding: 0; box-sizing: border-box;
+  height: calc(100vh - var(--kmui-sb-top) - var(--kmui-edge) - 8px); max-height: calc(100vh - var(--kmui-sb-top) - var(--kmui-edge) - 8px); overflow: hidden;
+  background: none; border: 0; box-shadow: none; backdrop-filter: none;
+}
+body.kmui #sidebar-content > .sidebar-tab { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; max-height: 100%; }
+body.kmui #sidebar-content > .sidebar-tab > :is(.directory-list, .combat-tracker, .chat-scroll, .placeable-tab, .directory-wrapper) { min-height: 0; overflow-y: auto; }
+body.kmui #sidebar-content > .sidebar-tab:is(#settings, #dice-so-nice) { overflow-y: auto; }
+
+
+/* directories: search panel, wooden folders, parchment rows */
+body.kmui .sidebar-tab.directory > .directory-header {
+  padding: 8px; margin: 0 0 6px; border-radius: 9px; gap: 6px;
+  background: var(--kmui-glass); backdrop-filter: blur(3px); border: 1px solid rgba(208, 162, 77, .5);
+}
+body.kmui .sidebar-tab.directory > .directory-header button {
+  font: 700 13px var(--kmui-head-font); color: #3a2a1a; border-radius: 5px; padding: 3px 8px; min-height: 28px;
+  background: linear-gradient(180deg, #fffaf0, #efe2c4); border: 1px solid #9a7646; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+body.kmui .sidebar-tab.directory > .directory-header button:hover { border-color: var(--kmui-teal); color: var(--kmui-teal-ink); }
+body.kmui .sidebar-tab.directory > .directory-header button.inline-control { min-height: 0; background: none; border: 0; box-shadow: none; color: var(--kmui-ink-soft); }
+body.kmui .sidebar-tab.directory > .directory-header search { border-radius: 6px; padding: 0 4px; background: var(--kmui-card); border: 1px solid var(--kmui-paper-line); align-items: center; }
+body.kmui .sidebar-tab.directory > .directory-header search input { background: none; border: 0; color: var(--kmui-ink); box-shadow: none; }
+body.kmui .directory .directory-list { padding: 0 2px; }
+body.kmui .directory .directory-item.entry {
+  margin: 0 0 4px; border-radius: 7px; border: 0; color: var(--kmui-ink); min-height: 40px; align-items: center;
+  background: var(--kmui-card); box-shadow: 0 0 0 1px rgba(0, 0, 0, .28), 0 2px 5px rgba(0, 0, 0, .28);
+}
+body.kmui .directory .directory-item.entry:hover { box-shadow: 0 0 0 1px var(--kmui-teal), 0 2px 6px rgba(0, 0, 0, .3); }
+body.kmui .directory .directory-item.entry :is(.entry-name, .document-name, a) { color: var(--kmui-ink); font-family: var(--kmui-head-font); font-weight: 700; text-shadow: none; }
+body.kmui .directory .directory-item.entry img.thumbnail { border-radius: 50%; border: 2px solid var(--kmui-gold); object-fit: cover; }
+body.kmui .scenes-sidebar .directory-item.entry img.thumbnail { border-radius: 5px; }
+body.kmui .directory .directory-item.folder { margin: 0 0 4px; border: 0; background: none; }
+body.kmui .directory .directory-item.folder > .folder-header {
+  width: 100%; box-sizing: border-box; padding: 0 10px; gap: 8px; display: flex;
+  border-radius: 7px; border: 1px solid var(--kmui-gold); color: var(--kmui-on-wood); text-shadow: 0 1px 0 #000; min-height: 32px; align-items: center;
+  background: linear-gradient(180deg, rgba(122, 78, 45, .94), rgba(90, 56, 32, .94)); box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  font: 700 15px var(--kmui-head-font);
+}
+body.kmui .directory .directory-item.folder > .folder-header :is(i, button) { color: var(--kmui-gold-hi); }
+body.kmui .directory .directory-item.folder > .subdirectory { margin: 4px 0 0 12px; border: 0; }
+body.kmui .directory-footer { background: none; }
+
+/* chat: cards over the scene */
+body.kmui #chat .chat-scroll, body.kmui #chat .chat-log { background: none; }
+body.kmui :is(#chat, #chat-notifications) .chat-message {
+  background: var(--kmui-card); color: var(--kmui-ink); border: 0; border-top: 2px solid var(--kmui-gold); border-radius: 7px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), 0 3px 10px rgba(0, 0, 0, .35); margin: 0 0 8px;
+}
+body.kmui .chat-message .message-header .message-sender { font: 700 14px var(--kmui-head-font); color: var(--kmui-teal-ink); }
+body.kmui .chat-message .message-header :is(.message-metadata, time) { color: var(--kmui-ink-soft); }
+body.kmui .chat-message.whisper { border-top-color: #6a8fd0; }
+body.kmui .chat-message.blind { border-top-color: #6b2f26; }
+body.kmui :is(#chat .chat-form, #chat-notifications) prose-mirror.chat-input,
+body.kmui :is(#chat .chat-form, #chat-notifications) #chat-message {
+  border-radius: 8px; background: var(--kmui-card); color: var(--kmui-ink); border: 1px solid rgba(208, 162, 77, .7);
+  box-shadow: 0 0 0 4px var(--kmui-glass), 0 4px 10px rgba(0, 0, 0, .35);
+}
+body.kmui :is(#chat .chat-form, #chat-notifications) .dice-tray { margin-top: 6px; padding: 3px; border-radius: 8px; background: var(--kmui-glass); }
+body.kmui .dice-tray button { color: var(--kmui-on-wood); }
+body.kmui #chat-controls .split-button, body.kmui #message-modes { border-radius: 7px; background: var(--kmui-glass); }
+body.kmui #chat-controls button { color: var(--kmui-on-wood); }
+body.kmui #chat-controls button:is(.active, [aria-pressed="true"]) { color: #fff; background: var(--kmui-teal); }
+
+/* ------------------------------------------------------------------ module neighbours */
+/* Carousel Combat Tracker: hang under the top bar instead of covering the title */
+body.kmui #combat-dock { margin-top: calc(var(--kmui-rail-bottom, var(--kmui-bar-h)) + 6px); }
+
+/* ------------------------------------------------------------------ windows */
+body.kmui .application:has(> .window-header) {
+  border: 1px solid var(--kmui-gold-lo); border-radius: 9px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 3px var(--kmui-gold), 0 0 0 4px rgba(0, 0, 0, .5), 0 14px 34px rgba(0, 0, 0, .55);
+}
+body.kmui .application > .window-header {
+  background: var(--kmui-wood-bg); color: var(--kmui-on-wood); border-bottom: 2px solid var(--kmui-gold);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .5); border-radius: 8px 8px 0 0;
+}
+body.kmui .application.minimized > .window-header { border-radius: 8px; border-bottom: 0; }
+body.kmui .application > .window-header .window-title { font: 700 16px var(--kmui-title-font); letter-spacing: .3px; color: var(--kmui-on-wood); text-shadow: 0 1px 0 #000; }
+body.kmui .application > .window-header .window-icon { color: var(--kmui-teal-hi); }
+body.kmui .application > .window-header :is(.header-control, button) { color: var(--kmui-on-wood); background: none; border: 0; box-shadow: none; }
+body.kmui .application > .window-header :is(.header-control, button):hover { color: var(--kmui-gold-hi); text-shadow: 0 0 6px rgba(248, 226, 162, .6); }
+body.kmui .application > .window-content { background-color: var(--kmui-paper); color: var(--kmui-ink); }
+body.kmui .application :is(.form-footer, footer.form-footer) button,
+body.kmui .application.dialog .window-content button:not(.icon):not(.inline-control):not(.header-control) {
+  font-family: var(--kmui-head-font); font-weight: 700; color: #3a2a1a; border-radius: 5px;
+  background: linear-gradient(180deg, #fffaf0, #efe2c4); border: 1px solid #9a7646; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(60, 35, 10, .3);
+}
+body.kmui .application :is(.form-footer, footer.form-footer) button:hover,
+body.kmui .application.dialog .window-content button:not(.icon):not(.inline-control):not(.header-control):hover { border-color: var(--kmui-teal); color: var(--kmui-teal-ink); }
+body.kmui .application :is(.form-footer, footer.form-footer) button:is([autofocus], .default, .bright, [data-action="ok"], [data-action="yes"]) {
+  color: #fff; background: linear-gradient(180deg, #0f7d75, var(--kmui-teal-ink) 60%, var(--kmui-teal-lo)); border-color: #084b47; text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+}
+body.kmui .application :is(input, select, textarea):focus { border-color: var(--kmui-teal); box-shadow: 0 0 0 2px rgba(17, 150, 142, .22); outline: none; }
+
+/* ------------------------------------------------------------------ folder tints (0.1.10)
+   main.js turns the GM's folder colour into a light tint over the wood (--kmui-folder-tint). */
+body.kmui .directory .directory-item.folder > .folder-header.kmui-tinted {
+  background-color: var(--kmui-folder-tint) !important; /* beats Foundry's inline colour */
+  background-image: linear-gradient(180deg, rgba(255, 230, 190, .16), transparent 45%, rgba(0, 0, 0, .22)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='120'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.2' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.17  0 0 0 0 0.08  0 0 0 1.6 -0.7'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+}
+
+/* ------------------------------------------------------------------ journals (0.1.10)
+   Foundry paints the journal window dark (cool-5) with light sidebar text, and the page
+   area with its own parchment image. All replaced by our paper, ink and headings. */
+body.kmui .sheet.journal-entry {
+  background: var(--kmui-paper);
+  --input-background-color: rgba(255, 252, 244, .9); --input-text-color: var(--kmui-ink); --input-border-color: var(--kmui-paper-line);
+  --input-placeholder-color: #7a6650; --button-text-color: var(--kmui-ink-soft);
+}
+body.kmui .sheet.journal-entry > .window-content { padding: 0; background: var(--kmui-paper); }
+/* page list (left) */
+body.kmui .sheet.journal-entry .journal-sidebar {
+  color: var(--kmui-ink); background: linear-gradient(90deg, var(--kmui-paper-2), #f3e9d0); border-right: 1px solid var(--kmui-paper-line);
+  box-shadow: inset -6px 0 8px -6px rgba(90, 56, 32, .25);
+}
+body.kmui .sheet.journal-entry .journal-sidebar :is(button, input) {
+  --button-text-color: var(--kmui-ink-soft); --button-border-color: var(--kmui-paper-line); --button-hover-border-color: var(--kmui-teal);
+  --button-hover-text-color: var(--kmui-teal-ink); --input-background-color: rgba(255, 252, 244, .9); --input-text-color: var(--kmui-ink);
+  --input-border-color: var(--kmui-paper-line); --input-placeholder-color: #7a6650; --input-focus-outline-color: var(--kmui-teal);
+}
+body.kmui .sheet.journal-entry .journal-sidebar search { border-bottom: 1px solid var(--kmui-paper-line); }
+body.kmui .sheet.journal-entry .journal-sidebar search input { background: rgba(255, 252, 244, .9); color: var(--kmui-ink); }
+body.kmui .sheet.journal-entry .journal-sidebar search .inline-control { color: var(--kmui-ink-soft); }
+body.kmui .sheet.journal-entry .journal-sidebar search .inline-control:hover { color: var(--kmui-teal-ink); }
+body.kmui .sheet.journal-entry .journal-sidebar .toc li.page { border-top: 0; border-bottom: 1px solid rgba(205, 180, 138, .6); }
+body.kmui .sheet.journal-entry .journal-sidebar .toc li.page:last-child { border-bottom-color: transparent; }
+body.kmui .sheet.journal-entry .journal-sidebar .toc .page-heading { color: var(--kmui-ink); font: 700 14px var(--kmui-head-font); min-height: 32px; }
+body.kmui .sheet.journal-entry .journal-sidebar .toc .page-heading .page-index { color: #6b5640; font: 400 13px var(--kmui-head-font); }
+body.kmui .sheet.journal-entry .journal-sidebar .toc .page-heading .page-title:hover { color: var(--kmui-teal-ink); text-shadow: none; }
+body.kmui .sheet.journal-entry .journal-sidebar .toc li.page.active {
+  background: rgba(17, 150, 142, .12); box-shadow: inset 3px 0 0 var(--kmui-teal); border-color: transparent;
+}
+body.kmui .sheet.journal-entry .journal-sidebar .toc li.page.active .page-heading,
+body.kmui .sheet.journal-entry .journal-sidebar .toc li.page.active .page-index { color: var(--kmui-teal-lo); }
+body.kmui .sheet.journal-entry .journal-sidebar .toc .heading-link { color: var(--kmui-ink-soft); font: 400 13px var(--kmui-head-font); }
+body.kmui .sheet.journal-entry .journal-sidebar .toc .heading-link:hover { color: var(--kmui-teal-ink); text-shadow: none; }
+body.kmui .sheet.journal-entry .journal-sidebar .toc li.category strong { color: var(--kmui-wood-lo); font-family: var(--kmui-title-font); }
+body.kmui .sheet.journal-entry .journal-sidebar .action-buttons { border-top: 1px solid var(--kmui-paper-line); padding: 6px; gap: 6px; }
+body.kmui .sheet.journal-entry .journal-sidebar .action-buttons button {
+  font: 700 13px var(--kmui-head-font); color: #3a2a1a; border-radius: 5px; min-height: 28px;
+  background: linear-gradient(180deg, #fffaf0, #efe2c4); border: 1px solid #9a7646; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+body.kmui .sheet.journal-entry .journal-sidebar .action-buttons button:hover:not(:disabled) { border-color: var(--kmui-teal); color: var(--kmui-teal-ink); }
+body.kmui .sheet.journal-entry .journal-sidebar .action-buttons button:disabled { opacity: .45; }
+body.kmui .sheet.journal-entry .journal-sidebar .action-buttons button.icon { flex: 0 0 32px; padding: 0; }
+body.kmui .sheet.journal-entry .journal-sidebar .action-buttons button.create { flex: 1 1 auto; }
+
+/* page area: plain parchment with a faint grain */
+body.kmui .sheet.journal-entry .journal-entry-content,
+body.kmui .journal-entry-page.sheet > .window-content,
+body.kmui .application.image-popout > .window-content {
+  border: 0; border-radius: 0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.18  0 0 0 0.9 -0.42'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+    radial-gradient(ellipse at 50% 0%, #fbf6e8, var(--kmui-paper) 60%, #f1e6cc);
+  color: var(--kmui-ink);
+}
+body.kmui .sheet.journal-entry .journal-header input.title {
+  font: 700 30px var(--kmui-title-font); color: var(--kmui-wood-deep); background: none; border: 0; box-shadow: none; letter-spacing: .4px;
+}
+
+/* the text of a page, wherever it is shown */
+body.kmui .journal-entry-page { color: var(--kmui-ink); font-family: var(--kmui-body-font); }
+body.kmui .journal-entry-page :is(p, li, td) { color: var(--kmui-ink); }
+body.kmui .journal-entry-page :is(h1, h2, h3, h4, h5, h6) { text-shadow: none; position: relative; }
+body.kmui .journal-entry-page h1 {
+  font: 700 2.1em/1.15 var(--kmui-title-font); color: var(--kmui-wood-deep); letter-spacing: .5px; text-align: center;
+  margin: 6px 0 18px; padding: 0 0 12px; border: 0;
+  background: linear-gradient(90deg, transparent, var(--kmui-gold) 14%, var(--kmui-gold) 86%, transparent) center bottom / 100% 2px no-repeat;
+}
+body.kmui .journal-entry-page h1::after {
+  content: ""; position: absolute; left: 50%; bottom: -4px; width: 9px; height: 9px; transform: translateX(-50%) rotate(45deg);
+  background: var(--kmui-teal); box-shadow: 0 0 0 2px var(--kmui-paper), 0 0 0 3px var(--kmui-gold-lo);
+}
+body.kmui .journal-entry-page h2 {
+  font: 700 1.55em/1.2 var(--kmui-title-font); color: var(--kmui-wood-lo); letter-spacing: .3px;
+  margin: 18px 0 10px; padding: 0 0 4px 18px; border: 0; border-bottom: 1px solid var(--kmui-gold);
+}
+body.kmui .journal-entry-page h2::before {
+  content: ""; position: absolute; left: 2px; top: .5em; width: 7px; height: 7px; transform: rotate(45deg); background: var(--kmui-teal);
+}
+body.kmui .journal-entry-page h3 { font: italic 700 1.3em/1.25 var(--kmui-head-font); color: var(--kmui-teal-ink); margin: 14px 0 6px; border: 0; }
+body.kmui .journal-entry-page h4 {
+  font: 700 1.05em/1.3 var(--kmui-title-font); color: #7a4e18; letter-spacing: 1px; margin: 12px 0 4px; border: 0;
+}
+body.kmui .journal-entry-page :is(h5, h6) { font: 700 1em var(--kmui-head-font); color: var(--kmui-ink-soft); border: 0; }
+body.kmui .journal-entry-page hr {
+  border: 0; height: 14px; margin: 16px 0; position: relative;
+  background: linear-gradient(90deg, transparent, var(--kmui-gold) 20%, var(--kmui-gold) 80%, transparent) center / 100% 1px no-repeat;
+}
+body.kmui .journal-entry-page hr::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--kmui-gold); box-shadow: 0 0 0 2px var(--kmui-paper);
+}
+body.kmui .journal-entry-page blockquote {
+  margin: 10px 0; padding: 8px 14px; border: 0; border-left: 3px solid var(--kmui-gold); border-radius: 0 6px 6px 0;
+  background: rgba(208, 162, 77, .13); font: italic 1.05em/1.45 var(--kmui-head-font); color: #3a2a1a;
+}
+body.kmui .journal-entry-page table { border: 0; border-collapse: collapse; background: none; margin: 10px 0; }
+body.kmui .journal-entry-page table :is(thead, tbody, tr) { background: none; border: 0; }
+body.kmui .journal-entry-page table th {
+  font: 700 14px var(--kmui-title-font); color: var(--kmui-wood-lo); text-align: left; letter-spacing: .4px;
+  background: rgba(208, 162, 77, .16); border: 0; border-bottom: 2px solid var(--kmui-gold); padding: 5px 8px;
+}
+body.kmui .journal-entry-page table td { border: 0; border-bottom: 1px solid rgba(205, 180, 138, .7); padding: 5px 8px; background: none; }
+body.kmui .journal-entry-page table tbody tr:hover td { background: rgba(17, 150, 142, .06); }
+body.kmui .journal-entry-page a.content-link,
+body.kmui .journal-entry-page a.inline-roll {
+  color: var(--kmui-teal-lo); background: rgba(17, 150, 142, .09); border: 1px solid rgba(17, 150, 142, .35); border-radius: 4px; padding: 0 4px;
+}
+body.kmui .journal-entry-page a.content-link:hover { background: rgba(17, 150, 142, .16); text-shadow: none; }
+body.kmui .journal-entry-page a.content-link i { color: var(--kmui-teal-lo); }
+body.kmui .journal-entry-page a:not(.content-link):not(.inline-roll) { color: var(--kmui-teal-ink); }
+body.kmui .journal-entry-page section.secret { background: rgba(122, 78, 45, .07); border-left: 3px dashed var(--kmui-gold-lo); padding: 4px 10px; }
+body.kmui .journal-entry-page section.secret.revealed { border-left-style: solid; }
+
+/* tooltip, context menu, notifications */
+body.kmui #tooltip, body.kmui .locked-tooltip {
+  background: linear-gradient(180deg, rgba(74, 46, 27, .97), rgba(52, 31, 17, .97)); color: var(--kmui-on-wood);
+  border: 1px solid var(--kmui-gold); border-radius: 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); font-family: var(--kmui-body-font);
+}
+body.kmui #context-menu { background: var(--kmui-card); border: 1px solid var(--kmui-gold); border-radius: 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); color: var(--kmui-ink); }
+body.kmui #context-menu li.context-item { color: var(--kmui-ink); }
+body.kmui #context-menu li.context-item:hover { background: rgba(17, 150, 142, .12); color: var(--kmui-teal-ink); }
+body.kmui #notifications .notification { background: var(--kmui-wood-bg); color: var(--kmui-on-wood); border: 1px solid var(--kmui-gold); border-radius: 8px; box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
+body.kmui #notifications .notification.error { border-color: #e06b5a; }
+body.kmui #notifications .notification.warning { border-color: #e8b43c; }
+
+/* ====================================================================
+   Forced rules. In this early layer, !important beats other modules'
+   !important rules, the Custom CSS module and inline styles that are not
+   themselves !important.
+   ==================================================================== */
+@layer variables {
+  /* our own pieces */
+  body.kmui #kmui-chrome > :is(#kmui-players-btn) { pointer-events: auto !important; }
+
+  /* Foundry fades its interface when the pointer is away: keep the frame's buttons solid */
+  body.kmui :is(#scene-controls, #hotbar, #scene-navigation, #sidebar-tabs, #players).faded-ui { opacity: 1 !important; }
+
+  /* players list lives in the dropdown */
+  body.kmui #players { display: none !important; }
+  body.kmui.kmui-players-open #players { display: flex !important; flex-direction: column !important; }
+
+  /* DFreds Effects Panel: to the left of the chat column, not on top of the ribbons */
+  body.kmui #effects-panel { inset: calc(var(--kmui-calbar-h) + var(--kmui-ribbon-on) + 12px) calc(var(--kmui-sb-w) + 34px) auto auto !important; }
+
+  /* Party HUD docked in the sidebar tabs: keep it beside the chat column */
+  /* Party HUD docked in the sidebar tabs: a zero-width, full-height anchor just left of the chat
+     column (as in Foundry's own layout); the portraits hang to its left */
+  body.kmui #sidebar-tabs > #party-monitor-dock {
+    position: fixed !important; left: auto !important; transform: none !important; width: 0 !important; height: auto !important;
+    top: calc(var(--kmui-calbar-h) + var(--kmui-ribbon-on) + 10px) !important; bottom: calc(var(--kmui-edge) + 8px) !important;
+    right: calc(var(--kmui-sb-w) + 26px) !important;
+  }
+  body.kmui #sidebar:has(#sidebar-content:not(.expanded)) #party-monitor-dock,
+  body.kmui #sidebar.collapsed #party-monitor-dock { right: calc(var(--kmui-edge) + 14px) !important; }
+
+  /* the windows' parchment, whatever a module or Foundry's theme paints */
+}
+
+
+/* ==================================================================== 0.1.2 */
+/* shared looks for floating sidebar pieces */
+body.kmui { --kmui-row: var(--kmui-card); --kmui-row-shadow: 0 0 0 1px rgba(0, 0, 0, .28), 0 2px 5px rgba(0, 0, 0, .28); }
+body.kmui .kmui-glass-panel { background: var(--kmui-glass); backdrop-filter: blur(3px); border: 1px solid rgba(208, 162, 77, .5); border-radius: 9px; }
+
+/* every directory row gets parchment (playlists, sounds, compendia, anything a module adds) */
+body.kmui .directory .directory-list .directory-item:not(.folder) {
+  background: var(--kmui-row); color: var(--kmui-ink); border: 0; border-radius: 7px; margin: 0 0 4px; box-shadow: var(--kmui-row-shadow);
+}
+body.kmui .directory .directory-list .directory-item:not(.folder) :is(a, span, strong, h3, h4, label, .entry-name, .playlist-name, .sound-name, .compendium-name, .name) { color: var(--kmui-ink); text-shadow: none; }
+body.kmui .directory .directory-list .directory-item:not(.folder) :is(i, button, .sound-control, .playlist-control) { color: var(--kmui-ink-soft); }
+body.kmui .directory .directory-list .directory-item:not(.folder) :is(button, .sound-control, .playlist-control):hover { color: var(--kmui-teal-ink); }
+
+/* playlists */
+body.kmui .playlists-sidebar :is(.global-control, .currently-playing) {
+  background: var(--kmui-row); color: var(--kmui-ink); border-radius: 8px; margin: 0 0 6px; padding: 4px 8px; box-shadow: var(--kmui-row-shadow); border: 0;
+}
+body.kmui .playlists-sidebar :is(.global-control, .currently-playing) :is(header, strong, label, span, i, .playlist-header) { color: var(--kmui-ink); text-shadow: none; background: none; }
+body.kmui .playlists-sidebar .directory-item.playlist { padding: 0; overflow: hidden; }
+body.kmui .playlists-sidebar .directory-item.playlist > .playlist-header { padding: 4px 8px; background: none; border: 0; }
+body.kmui .playlists-sidebar .directory-item.playlist .subdirectory { margin: 0; padding: 2px 6px 6px 22px; border: 0; background: rgba(122, 78, 45, .06); }
+body.kmui .playlists-sidebar .directory-item.sound { background: none; box-shadow: none; margin: 0; border-radius: 4px; border-bottom: 1px solid rgba(205, 180, 138, .45); }
+body.kmui .playlists-sidebar .directory-item.sound.playing :is(.sound-name, i) { color: var(--kmui-teal-ink); font-weight: 700; }
+body.kmui .playlists-sidebar .directory-item.playlist.playing > .playlist-header :is(.playlist-name, strong, span) { color: var(--kmui-teal-ink); }
+body.kmui .playlists-sidebar input[type=range] { accent-color: var(--kmui-teal); }
+
+/* compendia: dark ink on parchment, banner art faint behind it */
+body.kmui .compendium-sidebar .directory-item.compendium { position: relative; overflow: hidden; min-height: 44px; isolation: isolate; }
+/* the pack's banner (an <img> or an inline background) stays faint behind a parchment veil */
+body.kmui .compendium-sidebar .directory-item.compendium::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 250, 238, .88); pointer-events: none; }
+body.kmui .compendium-sidebar .directory-item.compendium :is(.compendium-banner, img.banner, img) { opacity: .16; filter: sepia(.5); z-index: -2; }
+body.kmui .compendium-sidebar .directory-item.compendium :is(.entry-name, .compendium-name, h3, h4, strong, a, span) { color: var(--kmui-ink) !important; font-family: var(--kmui-head-font); font-weight: 700; text-shadow: none !important; }
+body.kmui .compendium-sidebar .directory-item.compendium :is(.compendium-footer, footer, .compendium-type, .source, .status-icons) {
+  background: rgba(122, 78, 45, .1); color: var(--kmui-ink-soft) !important; border-radius: 6px; text-shadow: none;
+}
+body.kmui .compendium-sidebar .directory-item.compendium :is(.compendium-footer, footer) :is(span, i, a) { color: var(--kmui-ink-soft) !important; }
+body.kmui .compendium-sidebar .directory-header .compendium-shortcut-links button { color: var(--kmui-on-wood); }
+
+/* Combat Tracker tab: floating header + parchment combatant cards */
+body.kmui #combat > .combat-tracker-header,
+body.kmui #combat > nav.combat-controls,
+body.kmui #placeables > nav.tabs,
+body.kmui #placeables search,
+body.kmui #settings > section,
+body.kmui #dice-so-nice > section,
+body.kmui #dice-so-nice > footer {
+  background: var(--kmui-glass); backdrop-filter: blur(3px); border: 1px solid rgba(208, 162, 77, .5); border-radius: 9px; padding: 6px 8px; margin: 0 0 6px; color: var(--kmui-on-wood);
+}
+body.kmui #combat > .combat-tracker-header :is(strong, span, button, a, i, h3, h4, label),
+body.kmui #combat > nav.combat-controls :is(button, a, i),
+body.kmui #placeables > nav.tabs :is(button, a),
+body.kmui #settings > section :is(h1, h2, h3, h4, .label, .value, p, span:not(button span)),
+body.kmui #dice-so-nice > section :is(label, span, p, h3, h4) { color: var(--kmui-on-wood); text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+body.kmui #combat > .combat-tracker-header button:is(.active, [aria-pressed="true"]),
+body.kmui #placeables > nav.tabs :is(button, a):is(.active, [aria-pressed="true"]) { color: #fff; background: var(--kmui-teal-ink); border-radius: 5px; }
+body.kmui #combat .combat-tracker { padding: 0 2px; gap: 0; }
+body.kmui #combat .combat-tracker .combatant {
+  background: var(--kmui-row); color: var(--kmui-ink); border: 0; border-radius: 8px; margin: 0 0 5px; padding: 4px 8px; box-shadow: var(--kmui-row-shadow); align-items: center;
+}
+body.kmui #combat .combat-tracker .combatant :is(.name, strong, .token-name, span) { color: var(--kmui-ink); text-shadow: none; font-family: var(--kmui-head-font); }
+body.kmui #combat .combat-tracker .combatant :is(button, i, .combatant-control) { color: var(--kmui-ink-soft); }
+body.kmui #combat .combat-tracker .combatant :is(button, .combatant-control):is(.active, [aria-pressed="true"]) { color: var(--kmui-teal-ink); }
+body.kmui #combat .combat-tracker .combatant.active { box-shadow: 0 0 0 2px var(--kmui-teal), 0 0 10px rgba(65, 249, 241, .45); }
+body.kmui #combat .combat-tracker .combatant.defeated { opacity: .55; }
+body.kmui #combat .combat-tracker .combatant img.token-image { border-radius: 50%; border: 2px solid var(--kmui-gold); object-fit: cover; background: rgba(0, 0, 0, .1); }
+body.kmui #combat .combat-tracker .combatant :is(.token-initiative, .initiative) :is(span, input, button) {
+  min-width: 30px; text-align: center; border-radius: 6px; color: var(--kmui-ink); font-weight: 700; background: rgba(122, 78, 45, .1); border: 1px solid var(--kmui-paper-line);
+}
+body.kmui #combat .encounters button.active { color: #fff; background: var(--kmui-teal-ink); border-color: var(--kmui-teal-lo); }
+
+/* Placeables tab */
+body.kmui #placeables .placeable-entry { background: var(--kmui-row); color: var(--kmui-ink); border-radius: 7px; margin: 0 0 4px; padding: 4px 8px; box-shadow: var(--kmui-row-shadow); }
+body.kmui #placeables .placeable-entry :is(.label, span) { color: var(--kmui-ink); font-family: var(--kmui-head-font); font-weight: 700; }
+body.kmui #placeables .placeable-entry.active { box-shadow: 0 0 0 2px var(--kmui-teal), var(--kmui-row-shadow); }
+body.kmui #placeables search input { background: var(--kmui-card); color: var(--kmui-ink); border: 1px solid var(--kmui-paper-line); border-radius: 6px; }
+body.kmui #placeables search button { color: var(--kmui-on-wood); }
+
+/* Settings and Dice So Nice: parchment buttons and fields on the glass panels */
+body.kmui #settings > section button,
+body.kmui #dice-so-nice > :is(section, footer) button {
+  font: 700 13.5px var(--kmui-head-font); color: #3a2a1a; border-radius: 6px; min-height: 30px; margin: 2px 0;
+  background: linear-gradient(180deg, #fffaf0, #efe2c4); border: 1px solid #9a7646; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+body.kmui #settings > section button :is(i, span), body.kmui #dice-so-nice button :is(i, span) { color: inherit; text-shadow: none; }
+body.kmui #settings > section button:hover, body.kmui #dice-so-nice button:hover { border-color: var(--kmui-teal); color: var(--kmui-teal-ink); }
+body.kmui #settings > section h4.divider, body.kmui #settings > section h4 { border-color: rgba(208, 162, 77, .5); font-family: var(--kmui-title-font); letter-spacing: .5px; }
+body.kmui #settings > section.info .title { font-family: var(--kmui-title-font); }
+body.kmui #dice-so-nice select, body.kmui #dice-so-nice input:not([type=checkbox]) { background: var(--kmui-card); color: var(--kmui-ink); border: 1px solid var(--kmui-paper-line); border-radius: 6px; }
+
+/* chat log fills the column without spilling */
+body.kmui #chat { height: 100%; }
+body.kmui #chat .chat-scroll { flex: 1 1 auto; min-height: 0; }
+
+
+/* ==================================================================== 0.1.3 */
+/* chat tab: log and input share one column; the log stops above the input */
+body.kmui #chat.active { display: flex; flex-direction: column; height: 100%; }
+body.kmui #chat .chat-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+body.kmui #chat .chat-scroll::-webkit-scrollbar { display: none; }
+body.kmui #chat .chat-log { padding: 0; margin: 0; }
+
+@layer variables {
+  /* ---- sidebar collapse: hide the content when Foundry collapses it */
+  body.kmui #sidebar-content:not(.expanded), body.kmui #sidebar.collapsed #sidebar-content { display: none !important; }
+
+  /* ---- chat input under the log, same width, no overlap */
+  body.kmui #chat .chat-form { flex: 0 0 auto !important; position: relative !important; margin: 8px 0 0 !important; padding: 0 !important; width: 100% !important; box-sizing: border-box !important; inset: auto !important; transform: none !important; }
+  body.kmui #chat .chat-form > :not(.jump-to-bottom) { position: relative !important; inset: auto !important; margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important; }
+  body.kmui #chat .chat-form #chat-controls { display: flex !important; justify-content: space-between !important; align-items: center !important; margin-bottom: 6px !important; height: auto !important; }
+  body.kmui #chat .chat-form #chat-controls :is(.split-button, #message-modes, .control-buttons) { position: static !important; width: auto !important; flex-direction: row !important; height: auto !important; }
+  body.kmui #chat .chat-form .jump-to-bottom { position: absolute !important; top: -40px !important; right: 6px !important; }
+}
+
+
+/* ====================================================================
+   0.1.7 — neighbours: Simple Timekeeping, Carousel, Boss Bar, Atmosphere
+   All forced: these modules set inline positions/colours.
+   ==================================================================== */
+@layer variables {
+  /* ---------------- Simple Timekeeping: plaque in the calendar bar, drawer on hover
+     Its parts are flattened (display: contents) into one grid:
+       plaque  : time | weather symbol / date
+       drawer  : controls-left | controls-right / moon | weather / events / badges */
+  body.kmui #simple-timekeeping.kmui-cal {
+    position: fixed !important; top: 0 !important; right: 16px !important; left: auto !important; bottom: auto !important;
+    width: var(--kmui-sb-w) !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 0 !important; transform: none !important; z-index: 31 !important;
+    opacity: 1 !important; overflow: visible !important; pointer-events: auto !important;
+    background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+    display: grid !important; grid-template-columns: 1fr 1fr 34px !important; grid-template-rows: 31px calc(var(--kmui-calbar-h) - 31px) !important;
+    column-gap: 0 !important; row-gap: 0 !important; align-items: center !important;
+    font-family: var(--kmui-body-font) !important; letter-spacing: normal !important; color: var(--kmui-ink) !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal :is(.content, nav.controls, .inner-nav-wrapper) { display: contents !important; }
+  /* (two rules: :is() takes the specificity of its strongest selector, and the hover rules below must win) */
+  body.kmui #simple-timekeeping.kmui-cal :is(.controls-left, .controls-right, .custom-badge) { display: none !important; }
+  body.kmui #simple-timekeeping.kmui-cal :is(#moon-phase, #weather, #events) { display: none !important; }
+  /* plaque */
+  body.kmui #simple-timekeeping.kmui-cal #date-time-text {
+    grid-area: 1 / 1 / 2 / 3 !important; align-self: end !important; margin: 0 0 0 14px !important; padding: 0 !important;
+    background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; cursor: pointer !important;
+    font: 700 19px/1.1 var(--kmui-head-font) !important; letter-spacing: .2px !important; color: var(--kmui-on-wood) !important; text-shadow: 0 1px 0 #000 !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; width: auto !important; height: auto !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal #full-date {
+    grid-area: 2 / 1 / 3 / 3 !important; align-self: start !important; margin: 2px 0 0 14px !important; padding: 0 !important;
+    background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+    font: 400 13px/1.2 var(--kmui-head-font) !important; letter-spacing: .2px !important; color: var(--kmui-on-wood-dim) !important; text-shadow: 0 1px 0 #000 !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; width: auto !important; height: auto !important; text-transform: none !important;
+  }
+  /* weather symbol (the app only gives text: the script picks a symbol from it) */
+  body.kmui #simple-timekeeping.kmui-cal::after,
+  body.kmui #simple-timekeeping.kmui-cal #weather::before {
+    font-family: "Font Awesome 6 Pro", "Font Awesome 7 Pro", "Font Awesome 6 Free", "Font Awesome 7 Free", "Font Awesome 5 Free" !important; font-weight: 900 !important; font-style: normal !important;
+    content: "\f6c4" !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal::after {
+    grid-area: 1 / 3 / 3 / 4 !important; justify-self: start !important; align-self: center !important; margin-top: -4px !important;
+    font-size: 20px !important; line-height: 1 !important; color: var(--kmui-gold-hi) !important; text-shadow: 0 1px 1px #000 !important; pointer-events: none !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="sun"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="sun"] #weather::before { content: "\f185" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="cloud"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="cloud"] #weather::before { content: "\f0c2" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="rain"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="rain"] #weather::before { content: "\f73d" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="storm"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="storm"] #weather::before { content: "\f76c" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="snow"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="snow"] #weather::before { content: "\f2dc" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="fog"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="fog"] #weather::before { content: "\f75f" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="wind"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="wind"] #weather::before { content: "\f72e" !important; }
+  /* drawer: open on hover / keyboard focus */
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) {
+    grid-template-rows: 31px calc(var(--kmui-calbar-h) - 31px) auto auto auto auto 10px !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal::before {
+    content: "" !important; display: none !important; grid-area: 3 / 1 / 8 / 4 !important; z-index: -1 !important; align-self: stretch !important;
+    background: var(--kmui-paper) !important; border: 1px solid var(--kmui-gold-lo) !important; border-top: 0 !important; border-radius: 0 0 10px 10px !important;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, .22), 0 10px 22px rgba(0, 0, 0, .5) !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within)::before { display: block !important; }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) :is(.controls-left, .controls-right) {
+    display: flex !important; flex-wrap: nowrap !important; gap: 3px !important; align-items: center !important;
+    grid-row: 3 !important; margin: 10px 0 0 !important; padding: 0 !important; background: none !important; border: 0 !important;
+    width: auto !important; height: auto !important; position: static !important; opacity: 1 !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) .controls-left { grid-column: 1 !important; justify-content: flex-start !important; margin-left: 10px !important; }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) .controls-right { grid-column: 2 / 4 !important; justify-content: flex-end !important; margin-right: 10px !important; }
+  body.kmui #simple-timekeeping.kmui-cal :is(.controls-left, .controls-right) > button.ui-control,
+  body.kmui #simple-timekeeping.kmui-cal #events nav > button.ui-control {
+    width: 25px !important; height: 27px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; flex: 0 0 25px !important;
+    display: grid !important; place-items: center !important; font-size: 12px !important; line-height: 1 !important;
+    background: #fffaf0 !important; color: var(--kmui-teal-ink) !important; border: 1px solid var(--kmui-paper-line) !important; border-radius: 5px !important; box-shadow: none !important; opacity: 1 !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal :is(.controls-left, .controls-right) > button.ui-control:is(:hover, :focus-visible),
+  body.kmui #simple-timekeeping.kmui-cal #events nav > button.ui-control:is(:hover, :focus-visible) {
+    background: var(--kmui-teal) !important; color: #fff !important; border-color: var(--kmui-teal-lo) !important; outline: none !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) :is(#moon-phase, #weather) {
+    display: flex !important; align-items: center !important; gap: 6px !important; grid-row: 4 !important; margin: 8px 0 0 !important;
+    height: 28px !important; width: auto !important; min-width: 0 !important; padding: 0 10px !important; cursor: pointer !important;
+    background: #fffaf0 !important; border: 1px solid var(--kmui-paper-line) !important; border-radius: 14px !important; box-shadow: none !important;
+    font: 400 13px/1 var(--kmui-body-font) !important; letter-spacing: normal !important; text-transform: none !important; color: var(--kmui-ink) !important; text-shadow: none !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) #moon-phase { grid-column: 1 !important; margin-left: 10px !important; margin-right: 3px !important; }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) #weather { grid-column: 2 / 4 !important; margin-left: 3px !important; margin-right: 10px !important; }
+  body.kmui #simple-timekeeping.kmui-cal #weather::before { color: var(--kmui-teal-ink) !important; font-size: 13px !important; }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) :is(#moon-phase, #weather):hover { border-color: var(--kmui-teal) !important; }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) #events:not(.collapsed) {
+    display: flex !important; flex-direction: column !important; gap: 6px !important; grid-area: 5 / 1 / 6 / 4 !important; margin: 8px 10px 0 !important;
+    padding: 8px 0 0 !important; border-top: 1px solid var(--kmui-paper-line) !important; background: none !important; max-height: 40vh !important; overflow: hidden !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal #events nav { display: flex !important; gap: 6px !important; align-items: center !important; }
+  body.kmui #simple-timekeeping.kmui-cal #events input[type="search"] {
+    flex: 1 !important; height: 27px !important; background: #fffaf0 !important; color: var(--kmui-ink) !important; border: 1px solid var(--kmui-paper-line) !important; border-radius: 5px !important; font: 13px var(--kmui-body-font) !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal #events #events-list { margin: 0 !important; padding: 0 !important; overflow-y: auto !important; max-height: 30vh !important; color: var(--kmui-ink) !important; font: 13px var(--kmui-body-font) !important; }
+  body.kmui #simple-timekeeping.kmui-cal:is(:hover, :focus-within) .custom-badge:not(.hidden) {
+    display: block !important; grid-row: 6 !important; margin: 8px 10px 0 !important; height: 6px !important; border-radius: 3px !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal .custom-badge[data-index="0"] { grid-column: 1 !important; }
+  body.kmui #simple-timekeeping.kmui-cal .custom-badge[data-index="1"] { grid-column: 2 !important; }
+  body.kmui #simple-timekeeping.kmui-cal .custom-badge[data-index="2"] { grid-column: 3 !important; }
+  /* players: the app's time buttons are the GM's */
+  body.kmui:not(.kmui-gm) #simple-timekeeping.kmui-cal button[data-action]:not([data-action="toggle-events"], [data-action="open-calendar"]) { display: none !important; }
+  /* any other calendar module named in the setting: just pin it in the bar */
+  body.kmui .kmui-cal:not(#simple-timekeeping) {
+    position: fixed !important; top: 4px !important; right: 20px !important; left: auto !important; bottom: auto !important; transform: none !important;
+    max-width: calc(var(--kmui-sb-w) - 8px) !important; z-index: 31 !important; opacity: 1 !important; margin: 0 !important;
+  }
+
+  /* ---------------- Carousel Combat Tracker: keeps its own cards; hangs from the wood rail */
+  /* button panels: as tall as a portrait, level with the portraits' top and bottom */
+  body.kmui #combat-dock .combat-dock { align-items: flex-start !important; }
+  body.kmui #combat-dock .combat-dock .buttons-container {
+    padding: 6px 4px !important; margin: 0 2px !important; gap: 2px !important; align-self: flex-start !important; justify-content: space-between !important;
+    height: calc(var(--combatant-portrait-size, 100px) * var(--combatant-portrait-aspect, 1.5)) !important; box-sizing: border-box !important;
+    background: rgba(18, 14, 10, .62) !important; border: 1px solid rgba(255, 240, 210, .28) !important; border-radius: 12px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .45) !important; backdrop-filter: blur(3px) !important;
+  }
+  body.kmui #combat-dock .combat-dock .buttons-container > button.ui-control {
+    width: 30px !important; height: auto !important; flex: 1 1 0 !important; max-height: 27px !important; min-height: 16px !important; margin: 0 !important; padding: 0 !important; font-size: 13px !important;
+    background: transparent !important; color: var(--kmui-on-wood) !important; border: 1px solid transparent !important; border-radius: 6px !important; box-shadow: none !important;
+  }
+  body.kmui #combat-dock .combat-dock .buttons-container > button.ui-control:is(:hover, :focus-visible) {
+    background: var(--kmui-teal) !important; color: #fff !important; border-color: var(--kmui-teal-hi) !important; outline: none !important;
+  }
+  body.kmui #combat-dock .combat-dock .combatant-portrait.active { box-shadow: 0 0 16px 3px rgba(65, 249, 241, .45) !important; }
+  body.kmui #combat-dock .combat-dock .combatant-portrait.active::after { border-color: var(--kmui-teal-hi) !important; }
+
+  /* ---------------- Boss Bar: no window frame, pinned above the macro bar */
+  body.kmui #boss-bar.application {
+    position: fixed !important; top: auto !important; bottom: var(--kmui-hotbar-space, 110px) !important; left: 50% !important; transform: translateX(-50%) !important;
+    max-width: min(900px, calc(100vw - 2 * var(--kmui-sb-w) - 80px)) !important; height: auto !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  }
+  body.kmui #boss-bar.application > .window-header { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  body.kmui #boss-bar.application > .window-content { background: transparent !important; color: var(--kmui-on-wood) !important; backdrop-filter: none !important; overflow: visible !important; }
+  body.kmui #boss-bar .bar-list-item .bar-name {
+    font-family: var(--kmui-title-font) !important; font-weight: 700 !important; letter-spacing: 1.5px !important; color: var(--kmui-on-wood) !important;
+    filter: none !important; text-shadow: 0 1px 3px #000, 0 0 6px #000 !important;
+    /* it floats over the map: a glass backing keeps it readable on any scene */
+    display: inline-block !important; padding: 1px 10px !important; margin-bottom: 3px !important; border-radius: 8px !important; background: rgba(18, 14, 10, .62) !important;
+  }
+  body.kmui #boss-bar .boss-bar-container.classic {
+    border: 1px solid var(--kmui-gold) !important; border-radius: 9px !important; overflow: hidden !important;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, .5), 0 3px 8px rgba(0, 0, 0, .5) !important;
+  }
+  body.kmui #boss-bar .boss-bar-container.classic .bar-component.bar-bar { border-right-color: var(--kmui-gold-hi) !important; }
+
+  /* ---------------- Atmosphere Switcher: parchment instead of its dark theme */
+  /* !important: in this early layer a normal declaration loses to the module's own layer */
+  body.kmui .atmosphere-switcher {
+    --atm-bg: var(--kmui-paper) !important; --atm-bg-nav: var(--kmui-paper-2) !important; --atm-line: var(--kmui-paper-line) !important;
+    --atm-text: var(--kmui-ink) !important; --atm-muted: #6b5640 !important; --atm-accent: var(--kmui-teal) !important; --atm-accent-text: #fff !important; --atm-hover: rgba(17, 150, 142, .10) !important;
+  }
+  body.kmui .atmosphere-switcher :is(.atm-label, .atm-name, .atm-row, .atm-search, .atm-crumbs) { color: var(--kmui-ink) !important; }
+  body.kmui .atmosphere-switcher .atm-row.active .atm-label { color: var(--kmui-teal-lo) !important; }
+  body.kmui .atmosphere-switcher :is(.atm-search-wrap, .atm-landing-select, .atm-landing-go, .atm-pill, .atm-cue, .atm-message button.atm-secondary) {
+    background: #fffaf0 !important; border-color: var(--kmui-paper-line) !important; color: var(--kmui-ink) !important;
+  }
+  body.kmui .atmosphere-switcher .atm-landing-go.on { color: var(--kmui-teal-ink) !important; border-color: var(--kmui-teal) !important; }
+  body.kmui .atmosphere-switcher :is(.atm-crumbs, .atm-foot, .atm-cues) { border-color: var(--kmui-paper-line) !important; }
+  body.kmui .atmosphere-switcher .atm-crumbs strong { font-family: var(--kmui-head-font) !important; font-size: 15px !important; }
+  body.kmui .atmosphere-switcher .atm-row.active { background: rgba(17, 150, 142, .14) !important; color: var(--kmui-teal-lo) !important; }
+  body.kmui .atmosphere-switcher :is(.atm-row i, .atm-pill i) { color: #8a6d4a !important; }
+  body.kmui .atmosphere-switcher .atm-row i.atm-star-on { color: var(--kmui-amber) !important; }
+  body.kmui .atmosphere-switcher .atm-thumb { background: var(--kmui-paper-2) !important; }
+  body.kmui .atmosphere-switcher .atm-item.live { background: rgba(17, 150, 142, .10) !important; }
+  body.kmui .atmosphere-switcher .atm-item.live .atm-name { color: var(--kmui-teal-ink) !important; }
+  body.kmui .atmosphere-switcher .atm-fav { color: #8a6d4a !important; }
+  body.kmui .atmosphere-switcher :is(.atm-foot-name, .atm-foot-warn, .atm-tag) { color: #8a5a0c !important; }
+  body.kmui .atmosphere-switcher .atm-tag { background: rgba(201, 146, 29, .16) !important; }
+  body.kmui .atmosphere-switcher :is(.atm-note, .atm-table th, .atm-count) { color: #6b5640 !important; }
+  body.kmui .atmosphere-switcher .atm-modes { border-color: var(--kmui-paper-line) !important; }
+  body.kmui .atmosphere-switcher .atm-fx { color: #8a7a66 !important; }
+  body.kmui .atmosphere-switcher :is(.atm-fx.on, .atm-fx-icon, .atm-fx.atm-au.on, .atm-cue i) { color: var(--kmui-teal-ink) !important; }
+  body.kmui .atmosphere-switcher .atm-item.editing { background: rgba(17, 150, 142, .12) !important; box-shadow: inset 2px 0 0 var(--kmui-teal) !important; }
+  body.kmui .atmosphere-switcher .atm-cue:hover { border-color: var(--kmui-teal) !important; }
+  body.kmui .atmosphere-switcher .atm-cue.on { background: var(--kmui-teal-ink) !important; border-color: var(--kmui-teal-lo) !important; color: #fff !important; }
+  body.kmui .atmosphere-switcher .atm-cue.on i { color: #fff !important; }
+  /* its right-click menu lives on <body> */
+  body.kmui .atm-menu { background: var(--kmui-paper) !important; border-color: var(--kmui-gold-lo) !important; color: var(--kmui-ink) !important; }
+  body.kmui .atm-menu :is(.atm-menu-title, button i) { color: #6b5640 !important; }
+  body.kmui .atm-menu button { color: var(--kmui-ink) !important; }
+  body.kmui .atm-menu hr { border-top-color: var(--kmui-paper-line) !important; }
+  body.kmui .atm-menu button:hover:not([disabled]), body.kmui .atm-menu button:focus-visible { background: rgba(17, 150, 142, .14) !important; }
+}
+
+/* ---------------- Party HUD (Party Monitor Dock): a row of see-through cards under the title rail */
+@layer variables {
+  body.kmui #party-monitor-dock.kmui-top {
+    position: fixed !important; top: calc(var(--kmui-rail-bottom, 58px) + 6px) !important; left: 50% !important; right: auto !important; bottom: auto !important;
+    transform: translateX(calc(-50% + var(--kmui-pm-shift, 0px))) !important; width: auto !important; height: auto !important; max-width: calc(100vw - 2 * var(--kmui-sb-w) - 80px) !important;
+    margin: 0 !important; padding: 0 !important; z-index: 31 !important; opacity: 1 !important; pointer-events: none !important;
+    background: none !important; border: 0 !important; box-shadow: none !important;
+  }
+  /* the Carousel takes the same place in combat */
+  body.kmui.ctd-dock-visible #party-monitor-dock.kmui-top { display: none !important; }
+  body.kmui #party-monitor-dock.kmui-top > .party-monitor-dock {
+    display: flex !important; flex-direction: row !important; width: auto !important; height: auto !important; position: static !important;
+    transform: none !important; margin: 0 !important; padding: 0 !important; background: none !important;
+  }
+  body.kmui #party-monitor-dock.kmui-top :is(.corner, .border-background) { display: none !important; }
+  body.kmui #party-monitor-dock.kmui-top #party-container {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 10px !important; align-items: flex-start !important;
+    width: auto !important; height: auto !important; position: static !important; transform: none !important; margin: 0 !important; padding: 0 !important; background: none !important; overflow: visible !important;
+  }
+  body.kmui #party-monitor-dock.kmui-top .party-member-actors {
+    display: flex !important; flex-direction: row !important; gap: 10px !important; width: auto !important; height: auto !important; position: static !important; margin: 0 !important; padding: 0 !important; transform: none !important;
+  }
+  body.kmui #party-monitor-dock.kmui-top .party-member-wrapper {
+    position: relative !important; width: 104px !important; height: auto !important; min-height: 0 !important; flex: 0 0 104px !important; margin: 0 !important; padding: 6px 6px 7px !important;
+    display: flex !important; flex-direction: column !important; transform: none !important; pointer-events: auto !important;
+    background: rgba(18, 14, 10, .62) !important; border: 1px solid rgba(255, 240, 210, .28) !important; border-radius: 12px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .45) !important; backdrop-filter: blur(3px) !important;
+  }
+  body.kmui #party-monitor-dock.kmui-top .party-member {
+    position: relative !important; width: 100% !important; height: 112px !important; min-height: 0 !important; flex: 0 0 112px !important; margin: 0 !important; padding: 0 !important;
+    border-radius: 9px !important; border: 0 !important; transform: none !important; overflow: visible !important;
+    background-size: cover !important; background-position: center top !important; background-repeat: no-repeat !important;
+  }
+  /* its own value texts and effect icons stay, inside the portrait */
+  body.kmui #party-monitor-dock.kmui-top .party-member > :is(.overlay-ui-container, .bottom-ui-container) { border-radius: 9px !important; overflow: hidden !important; }
+  /* our additions */
+  body.kmui #party-monitor-dock .kmui-pm { display: none !important; }
+  body.kmui #party-monitor-dock.kmui-top .kmui-pm { display: block !important; text-align: center !important; }
+  body.kmui #party-monitor-dock .kmui-pm-name {
+    font: 700 14px/1.2 var(--kmui-head-font) !important; color: var(--kmui-on-wood) !important; text-shadow: 0 1px 0 #000 !important; margin: 6px 0 2px !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  }
+  body.kmui #party-monitor-dock .kmui-pm-bar { height: 7px !important; border-radius: 4px !important; background: rgba(0, 0, 0, .5) !important; margin: 3px 2px 0 !important; overflow: hidden !important; }
+  body.kmui #party-monitor-dock .kmui-pm-bar[hidden] { display: none !important; }
+  body.kmui #party-monitor-dock .kmui-pm-bar > i { display: block !important; height: 100% !important; transition: width .4s !important; }  /* width: set inline by the script */
+  body.kmui #party-monitor-dock .kmui-pm-bar > i { background: linear-gradient(90deg, color-mix(in srgb, var(--kmui-c, #11968e) 70%, #fff), var(--kmui-c, #11968e)) !important; }
+  body.kmui #party-monitor-dock .kmui-pm-nums { display: flex !important; justify-content: space-between !important; gap: 4px !important; margin: 3px 3px 0 !important; font: 12px/1.2 var(--kmui-body-font) !important; color: var(--kmui-on-wood) !important; text-shadow: 0 1px 1px #000 !important; }
+  body.kmui #party-monitor-dock .kmui-pm-nums > span { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  body.kmui #party-monitor-dock .kmui-pm-nums > span[hidden] { display: none !important; }
+  body.kmui #party-monitor-dock .kmui-pm-nums i { font-size: 10px !important; color: color-mix(in srgb, var(--kmui-c, #41f9f1) 55%, #fff) !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badges { display: none !important; }
+  body.kmui #party-monitor-dock.kmui-top .kmui-pm-badges { display: block !important; position: absolute !important; inset: auto -7px -9px -7px !important; height: 28px !important; pointer-events: none !important; z-index: 2 !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge {
+    position: absolute !important; bottom: 0 !important; min-width: 28px !important; height: 28px !important; padding: 0 3px !important; box-sizing: border-box !important; border-radius: 14px !important; display: grid !important; place-items: center !important; pointer-events: auto !important;
+    border: 2px solid var(--kmui-gold-hi) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .6) !important; font: 700 13px/1 var(--kmui-body-font) !important;
+    background: var(--kmui-c, #5d636d) !important; color: var(--kmui-c-ink, #fff) !important;
+  }
+  body.kmui #party-monitor-dock .kmui-pm-badge[hidden] { display: none !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge > i { position: absolute !important; top: -12px !important; font-size: 10px !important; color: var(--kmui-gold-hi) !important; text-shadow: 0 1px 2px #000 !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge.kmui-pm-b1 { left: 0 !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge.kmui-pm-b2 { right: 0 !important; }
+}
+
+/* ---------------- the rail the Carousel / Party HUD hang from (approved mock-up v2) */
+body.kmui #kmui-rail {
+  position: fixed; z-index: 4; pointer-events: none !important; border-radius: 0 0 6px 6px;
+  background: var(--kmui-wood-bg);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), inset 0 -2px 0 var(--kmui-gold), 0 4px 10px rgba(0, 0, 0, .5);
+}
+body.kmui #kmui-rail[hidden] { display: none; }
+/* two small gold hangers under the rail */
+body.kmui #kmui-rail::before, body.kmui #kmui-rail::after {
+  content: ""; position: absolute; top: 100%; width: 4px; height: 9px; border-radius: 0 0 2px 2px;
+  background: linear-gradient(180deg, var(--kmui-gold), var(--kmui-gold-lo)); box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+body.kmui #kmui-rail::before { left: 18px; }
+body.kmui #kmui-rail::after { right: 18px; }
+
+/* Party HUD size buttons: − left of the cards, + right of them, level with the portraits */
+@layer variables {
+  body.kmui #party-monitor-dock.kmui-top .kmui-pm-ctlbox { position: static !important; transform: none !important; }
+  body.kmui #party-monitor-dock.kmui-top :is(.kmui-pm-minus, .kmui-pm-plus) {
+    position: absolute !important; top: 44px !important; bottom: auto !important; margin: 0 !important; transform: none !important;
+    width: 26px !important; height: 26px !important; display: grid !important; place-items: center !important; pointer-events: auto !important;
+    background: rgba(18, 14, 10, .62) !important; color: var(--kmui-on-wood) !important; border: 1px solid rgba(255, 240, 210, .28) !important; border-radius: 50% !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .45) !important;
+  }
+  body.kmui #party-monitor-dock.kmui-top .kmui-pm-minus { left: -34px !important; right: auto !important; }
+  body.kmui #party-monitor-dock.kmui-top .kmui-pm-plus { right: -34px !important; left: auto !important; }
+  body.kmui #party-monitor-dock.kmui-top :is(.kmui-pm-minus, .kmui-pm-plus):hover { background: var(--kmui-teal) !important; color: #fff !important; border-color: var(--kmui-teal-hi) !important; }
+}
+
+/* ------------------------------------------------------------------ hidden tabs window (0.1.10) */
+body.kmui .kmui-tabs-config .window-content { gap: 8px; }
+body.kmui .kmui-tabs-config .hint { color: var(--kmui-ink-soft); margin: 0; }
+body.kmui .kmui-tabs-config table.kmui-tc { width: 100%; border-collapse: collapse; margin: 0; background: none; border: 0; }
+body.kmui .kmui-tabs-config table.kmui-tc :is(thead, tbody, tr) { background: none; border: 0; }
+body.kmui .kmui-tabs-config table.kmui-tc th {
+  font: 700 13px var(--kmui-title-font); color: var(--kmui-wood-lo); text-align: center; padding: 4px 6px;
+  border: 0; border-bottom: 2px solid var(--kmui-gold); background: rgba(208, 162, 77, .16);
+}
+body.kmui .kmui-tabs-config table.kmui-tc th:first-child { text-align: left; }
+body.kmui .kmui-tabs-config table.kmui-tc td { padding: 3px 6px; border: 0; border-bottom: 1px solid rgba(205, 180, 138, .7); text-align: center; color: var(--kmui-ink); background: none; }
+body.kmui .kmui-tabs-config table.kmui-tc td.kmui-tc-name { text-align: left; font: 700 14px var(--kmui-head-font); }
+body.kmui .kmui-tabs-config table.kmui-tc td.kmui-tc-name i { color: var(--kmui-teal-ink); margin-right: 4px; }
+body.kmui .kmui-tabs-config table.kmui-tc input[type=checkbox] { accent-color: var(--kmui-teal); }
+body.kmui .kmui-tabs-config table.kmui-tc input[type=checkbox]:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ------------------------------------------------------------------ scene list fix (0.1.13)
+   Monk's Scene Navigation makes #scene-navigation-inactive position:absolute with a white veil,
+   so our dropdown panel collapsed to its padding (14px) and clipped the list. Keep it in flow. */
+@layer variables {
+  body.kmui #scene-navigation .inactive-container > #scene-navigation-inactive {
+    position: static !important; inset: auto !important; transform: none !important;
+    width: auto !important; height: auto !important; max-height: none !important;
+    background: none !important; box-shadow: none !important; border: 0 !important;
+    display: flex !important; flex-direction: column !important;
+  }
+}
+/* ------------------------------------------------------------------ Party HUD settings window */
+body.kmui .kmui-party-config .window-content { gap: 8px; }
+body.kmui .kmui-party-config .hint { color: var(--kmui-ink-soft); margin: 0; }
+body.kmui .kmui-party-config table.kmui-pc { width: 100%; border-collapse: collapse; margin: 0; background: none; border: 0; }
+body.kmui .kmui-party-config table.kmui-pc :is(thead, tbody, tr) { background: none; border: 0; }
+body.kmui .kmui-party-config table.kmui-pc th {
+  font: 700 13px var(--kmui-title-font); color: var(--kmui-wood-lo); text-align: left; padding: 4px 5px;
+  border: 0; border-bottom: 2px solid var(--kmui-gold); background: rgba(208, 162, 77, .16);
+}
+body.kmui .kmui-party-config table.kmui-pc td { padding: 3px 4px; border: 0; border-bottom: 1px solid rgba(205, 180, 138, .7); color: var(--kmui-ink); background: none; vertical-align: middle; }
+body.kmui .kmui-party-config table.kmui-pc td.kmui-pc-slot { font: 700 14px var(--kmui-head-font); white-space: nowrap; }
+body.kmui .kmui-party-config table.kmui-pc input[type=text] { width: 100%; box-sizing: border-box; }
+body.kmui .kmui-party-config table.kmui-pc input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--kmui-paper-line); background: none; }
+body.kmui .kmui-party-config .kmui-pc-preset { display: flex; gap: 8px; align-items: center; }
+body.kmui .kmui-party-config .kmui-pc-preset label { font: 700 14px var(--kmui-head-font); color: var(--kmui-ink); }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(2) { width: 30%; }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(3) { width: 20%; }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(4) { width: 18%; }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(6) { width: 20%; }

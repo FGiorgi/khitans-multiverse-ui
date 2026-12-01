@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>KMUI stand-in</title>
+<link rel="stylesheet" href="/tools/pages/core-standin.css">
+</head><body>
+<script type="module">
+  import { boot } from "/tools/lib/browser-stub.mjs";
+  boot(new URLSearchParams(location.search)).catch(e => { console.error("boot failed", e); document.body.dataset.ready = "error"; });
+</script>
+</body></html>

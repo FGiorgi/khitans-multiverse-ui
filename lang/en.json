@@ -1,0 +1,57 @@
+{
+  "KMUI": {
+    "Settings": {
+      "Enabled": "Use Khitan's Multiverse UI",
+      "EnabledHint": "The themed interface (currently Wood & Parchment) on this computer. Turn it off to get Foundry's own interface back (the page reloads and your colour scheme is restored).",
+      "Compact": "Compact layout",
+      "CompactHint": "Smaller frame, buttons and sidebar for laptop screens. Automatic switches it on below 1600×900.",
+      "CompactAuto": "Automatic",
+      "CompactOn": "Always",
+      "CompactOff": "Never",
+      "Logo": "Logo image",
+      "LogoHint": "Shown top-left in the frame. Leave empty for no logo.",
+      "Title": "Title in the top bar",
+      "TitleHint": "Shown in the middle of the top bar. Leave empty to use the world's name.",
+      "HiddenTabs": "Hidden sidebar tabs",
+      "HiddenTabsHint": "Choose which sidebar ribbons are hidden for the GM and which for players.",
+      "HiddenTabsButton": "Choose tabs",
+      "Party": "Party HUD bars and badges",
+      "PartyHint": "Only with the Party HUD module: what the bars and badges under each portrait show.",
+      "PartyButton": "Set up bars",
+      "Calendar": "Calendar element",
+      "CalendarHint": "Technical address (CSS selector) of the calendar module's widget. The interface moves it into the top-right calendar bar. Leave the default unless asked."
+    },
+    "Save": "Save",
+    "Players": "Players",
+    "PlayersOnline": "{n} of {total} online",
+    "ReportSaved": "Khitan's Multiverse UI report saved.",
+    "Tabs": {
+      "Title": "Hidden sidebar tabs",
+      "Hint": "Tick a box to hide that ribbon. The GM and players have separate lists.",
+      "Tab": "Tab",
+      "HideGM": "Hide for GM",
+      "HidePlayers": "Hide for players",
+      "SettingsLocked": "Always visible for the GM: it is the way back into this window.",
+      "GmOnly": "Players never see this tab."
+    },
+    "Party": {
+      "Title": "Party HUD bars and badges",
+      "Hint": "Each field is a path inside the actor's data (what comes after \"system.\"). A bar left empty shows the actor's own token bar instead; a badge left empty is not shown.",
+      "Example": "Example: a path to an object with value and max (like attributes.hp) needs no Max field. Icons are Font Awesome classes, e.g. fa-solid fa-heart.",
+      "PresetLabel": "Start from",
+      "Apply": "Fill in",
+      "Preset": {
+        "none": "Empty (token bars only)"
+      },
+      "Bar": "Bar {n}",
+      "Badge": "Badge {n}",
+      "TokenBar": "empty = token bar {n}",
+      "Off": "empty = not shown",
+      "Path": "Path",
+      "Max": "Max path",
+      "Label": "Label",
+      "Color": "Colour",
+      "Icon": "Icon"
+    }
+  }
+}

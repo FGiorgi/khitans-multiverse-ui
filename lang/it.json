@@ -1,0 +1,57 @@
+{
+  "KMUI": {
+    "Settings": {
+      "Enabled": "Usa Khitan's Multiverse UI",
+      "EnabledHint": "L'interfaccia a tema (per ora Legno e Pergamena) su questo computer. Disattivala per tornare all'interfaccia di Foundry (la pagina si ricarica e lo schema di colori torna com'era).",
+      "Compact": "Layout compatto",
+      "CompactHint": "Cornice, pulsanti e barra laterale più piccoli per gli schermi dei portatili. Automatico lo attiva sotto 1600×900.",
+      "CompactAuto": "Automatico",
+      "CompactOn": "Sempre",
+      "CompactOff": "Mai",
+      "Logo": "Immagine del logo",
+      "LogoHint": "Mostrata in alto a sinistra nella cornice. Lascia vuoto per nessun logo.",
+      "Title": "Titolo nella barra in alto",
+      "TitleHint": "Mostrato al centro della barra in alto. Lascia vuoto per usare il nome del mondo.",
+      "HiddenTabs": "Schede nascoste della barra laterale",
+      "HiddenTabsHint": "Scegli quali nastri della barra laterale nascondere al GM e quali ai giocatori.",
+      "HiddenTabsButton": "Scegli le schede",
+      "Party": "Barre e distintivi del Party HUD",
+      "PartyHint": "Solo con il modulo Party HUD: cosa mostrano le barre e i distintivi sotto ogni ritratto.",
+      "PartyButton": "Imposta le barre",
+      "Calendar": "Elemento del calendario",
+      "CalendarHint": "Indirizzo tecnico (selettore CSS) del widget del modulo calendario. L'interfaccia lo sposta nella barra del calendario in alto a destra. Lascia il valore predefinito, salvo indicazioni."
+    },
+    "Save": "Salva",
+    "Players": "Giocatori",
+    "PlayersOnline": "{n} di {total} collegati",
+    "ReportSaved": "Rapporto di Khitan's Multiverse UI salvato.",
+    "Tabs": {
+      "Title": "Schede nascoste della barra laterale",
+      "Hint": "Spunta una casella per nascondere quel nastro. GM e giocatori hanno elenchi separati.",
+      "Tab": "Scheda",
+      "HideGM": "Nascondi al GM",
+      "HidePlayers": "Nascondi ai giocatori",
+      "SettingsLocked": "Sempre visibile per il GM: è la via per tornare a questa finestra.",
+      "GmOnly": "I giocatori non vedono mai questa scheda."
+    },
+    "Party": {
+      "Title": "Barre e distintivi del Party HUD",
+      "Hint": "Ogni campo è un percorso nei dati dell'attore (quello che viene dopo \"system.\"). Una barra lasciata vuota mostra invece la barra del token dell'attore; un distintivo vuoto non viene mostrato.",
+      "Example": "Esempio: un percorso verso un oggetto con value e max (come attributes.hp) non ha bisogno del Percorso massimo. Le icone sono classi Font Awesome, es. fa-solid fa-heart.",
+      "PresetLabel": "Parti da",
+      "Apply": "Compila",
+      "Preset": {
+        "none": "Vuoto (solo barre del token)"
+      },
+      "Bar": "Barra {n}",
+      "Badge": "Distintivo {n}",
+      "TokenBar": "vuoto = barra del token {n}",
+      "Off": "vuoto = non mostrato",
+      "Path": "Percorso",
+      "Max": "Percorso massimo",
+      "Label": "Etichetta",
+      "Color": "Colore",
+      "Icon": "Icona"
+    }
+  }
+}
