@@ -38,6 +38,15 @@ async function run(ctx) {
   expect($("#hud")?.classList.contains("theme-dark"), "token HUD keeps the previous (dark) scheme");
   expect(doc.body.classList.contains("kmui-no-logo") && $("#kmui-logo")?.hidden, "no logo by default");
 
+  /* ---- journal style setting */
+  expect(doc.body.classList.contains("kmui-journal-themed"), "journal style Themed by default");
+  await game.settings.set(MOD, "journalStyle", "off");
+  expect(doc.body.classList.contains("kmui-journal-off") && !doc.body.classList.contains("kmui-journal-themed"), "journal style Off applied");
+  await game.settings.set(MOD, "journalStyle", "themed");
+
+  /* ---- scene navigation (v14 structure): full names as tooltips */
+  expect([...doc.querySelectorAll("#scene-navigation li.scene")].every(li => li.dataset.tooltip && li.dataset.tooltip === li.querySelector(".ellipsis").textContent.trim()), "every scene has its full name as tooltip");
+
   /* ---- settings react */
   await game.settings.set(MOD, "logo", "worlds/test/logo.webp");
   expect(!$("#kmui-logo").hidden && $("#kmui-logo img").getAttribute("src") === "worlds/test/logo.webp" && !doc.body.classList.contains("kmui-no-logo"), "logo setting shows the image");
@@ -67,6 +76,17 @@ async function run(ctx) {
   expect(pw.element.querySelectorAll('input[name^="bars."], input[name^="badges."]').length === 16, "Party window: 2 bars × 4 fields + 2 badges × 4 fields");
   expect(rawKeys(pw.element.innerHTML).length === 0, `Party window: untranslated keys ${rawKeys(pw.element.innerHTML).join(", ")}`);
   expect(Object.keys(PRESETS).includes("none"), "presets include None");
+  const { pathSuggestions } = await import(new URL(`file://${ctx.dir}/scripts/party.js`).href);
+  const sug = pathSuggestions();
+  const firstSys = game.actors.contents.find(x => x.hasPlayerOwner)?.system ?? game.actors.contents[0].system;
+  if (systemId === "test-system-alpha") expect(sug.bars.get("attributes.hp") && sug.values.has("details.level"), `suggestions: bars and values from the actors' data (got bars ${[...sug.bars.keys()]})`);
+  else expect(sug.values.has("health") && sug.values.has("luck"), `suggestions: values from the actors' data (got ${[...sug.values.keys()]})`);
+  expect(pw.element.querySelectorAll("datalist#kmui-pc-list-bars option").length > 0 && pw.element.querySelector('input[name="bars.0.path"]').getAttribute("list") === "kmui-pc-list-bars", "Party window offers the suggestions in the path fields");
+  if (systemId === "test-system-alpha") {
+    const pi = pw.element.querySelector('input[name="bars.0.path"]'); pi.value = "attributes.hp"; pi.dispatchEvent(new window.Event("change"));
+    expect(pw.element.querySelector('input[name="bars.0.max"]').placeholder.length > 0, "a value+max path marks Max as automatic");
+  }
+  void firstSys;
   await PartyConfig.onPreset.call(pw, {});
 
   /* ---- support report */

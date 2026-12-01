@@ -19,7 +19,12 @@
       "PartyHint": "Solo con il modulo Party HUD: cosa mostrano le barre e i distintivi sotto ogni ritratto.",
       "PartyButton": "Imposta le barre",
       "Calendar": "Elemento del calendario",
-      "CalendarHint": "Indirizzo tecnico (selettore CSS) del widget del modulo calendario. L'interfaccia lo sposta nella barra del calendario in alto a destra. Lascia il valore predefinito, salvo indicazioni."
+      "CalendarHint": "Indirizzo tecnico (selettore CSS) del widget del modulo calendario. L'interfaccia lo sposta nella barra del calendario in alto a destra. Lascia il valore predefinito, salvo indicazioni.",
+      "Journal": "Stile dei diari",
+      "JournalHint": "A tema: pagine di pergamena con i nostri titoli e collegamenti; i colori del sistema di gioco e dell'autore hanno sempre la precedenza e i testi difficili da leggere vengono corretti da soli. Solo cornice: finestra di pergamena, contenuto della pagina come lo disegna il sistema. Disattivato: i diari restano interamente a Foundry e al sistema.",
+      "JournalThemed": "A tema",
+      "JournalFrame": "Solo cornice",
+      "JournalOff": "Disattivato"
     },
     "Save": "Salva",
     "Players": "Giocatori",
@@ -36,7 +41,7 @@
     },
     "Party": {
       "Title": "Barre e distintivi del Party HUD",
-      "Hint": "Ogni campo è un percorso nei dati dell'attore (quello che viene dopo \"system.\"). Una barra lasciata vuota mostra invece la barra del token dell'attore; un distintivo vuoto non viene mostrato.",
+      "Hint": "Ogni campo è un percorso nei dati dell'attore (quello che viene dopo \"system.\"). Fai clic su un campo per scegliere tra i percorsi che i tuoi attori hanno davvero, con un valore di esempio. Una barra lasciata vuota mostra invece la barra del token dell'attore; un distintivo vuoto non viene mostrato.",
       "Example": "Esempio: un percorso verso un oggetto con value e max (come attributes.hp) non ha bisogno del Percorso massimo. Le icone sono classi Font Awesome, es. fa-solid fa-heart.",
       "PresetLabel": "Parti da",
       "Apply": "Compila",
@@ -51,7 +56,8 @@
       "Max": "Percorso massimo",
       "Label": "Etichetta",
       "Color": "Colore",
-      "Icon": "Icona"
+      "Icon": "Icona",
+      "MaxAuto": "automatico"
     }
   }
 }

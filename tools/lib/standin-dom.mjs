@@ -24,13 +24,42 @@ const folder = (name, color, items) => `<li class="directory-item folder" data-f
   <ol class="subdirectory">${items}</ol></li>`;
 const entry = (name, id = name) => `<li class="directory-item entry document actor" data-entry-id="${id}"><img class="thumbnail" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='40' fill='%23887766'/></svg>" alt=""><a class="entry-name">${name}</a></li>`;
 
-export function foundryDOM({ full = false, actors = [], users = [] } = {}) {
-  const sceneList = ["The Drowned Coast", "Port Saint Ignis", "Skull Reef", "Below Deck"].map((n, i) =>
-    `<li class="scene${i === 1 ? " view" : ""}${i === 0 ? " active" : ""}" data-scene-id="s${i}"><span class="scene-name">${n}</span></li>`).join("");
+// Scene navigation as Foundry v14.371 really builds it (from a diagnostic in a real world): the open/close arrow
+// first, then #scene-navigation-viewed, #scene-navigation-active, #scene-navigation-inactive, all direct children;
+// .expanded on the nav while the list is open. Monk's Scene Navigation (full run) wraps the list in .inactive-container.
+const navScene = (name, cls, id, icons = '<i class="icon fa-solid fa-eye-slash" aria-label="Hidden"></i>') =>
+  `<li class="ui-control flexrow scene${cls}" data-scene-id="${id}" data-action="viewScene" draggable="true"><span class="ellipsis">${name}</span><span class="icons flexrow">${icons}</span></li>`;
+export function sceneNav({ full = false, expanded = false } = {}) {
+  const others = ["0. Trapped in the Tropics Landing Page — an unusually long scene name for testing", "Scene: Pelican Island", "Token Library", "Map Front B", "Below Deck", "Skull Reef"]
+    .map((n, i) => navScene(n, "", `s${i + 2}`)).join("");
+  const inactive = `<menu id="scene-navigation-inactive" class="scene-navigation-menu flexcol"${full ? ' style="position:absolute;inset:0;background:rgba(255,255,255,.5)"' : ""}>${others}</menu>`;
+  return `<nav id="scene-navigation" class="faded-ui flexcol${expanded ? " expanded" : ""}">
+    <a id="scene-navigation-expand" class="ui-control" data-action="toggleExpand" aria-label="Expand Navigation"><i class="fa-solid fa-caret-down" inert></i></a>
+    <menu id="scene-navigation-viewed" class="scene-navigation-menu flexcol"><li class="ui-control flexrow scene view" data-scene-id="s0" data-action="viewScene"><span class="ellipsis">Scene: "Gribbet Town"</span>
+      <ul class="scene-players"><li class="scene-player" style="--color-bg: #661414; --color-border: #cc2828" aria-label="GM">G</li></ul>
+      <span class="icons flexrow"><i class="icon fa-solid fa-eye" aria-label="Viewing"></i><i class="icon fa-solid fa-bullseye" aria-label="Active"></i></span></li></menu>
+    <menu id="scene-navigation-active" class="scene-navigation-menu flexcol">${full ? navScene("The Drowned Coast", " active", "s1", '<i class="icon fa-solid fa-bullseye"></i>') : ""}</menu>
+    ${full ? `<div class="inactive-container">${inactive}</div>` : inactive}
+  </nav>`;
+}
+
+/* a simplified TokenDocument.getTrackedAttributes(data): objects with value+max are bars, other numbers are values */
+export function fakeTrackedAttributes(data) {
+  const bar = [], value = [];
+  const walk = (o, path) => { for (const [k, v] of Object.entries(o ?? {})) { const p = [...path, k];
+    if (v && typeof v === "object" && !Array.isArray(v)) { if (typeof v.value === "number" && typeof v.max === "number") bar.push(p); else walk(v, p); }
+    else if (typeof v === "number") value.push(p); } };
+  walk(data, []);
+  return { bar, value };
+}
+
+export function foundryDOM({ full = false, actors = [], users = [], expanded = false } = {}) {
   const players = users.map(u => `<li class="player${u.self ? " self" : ""}" data-user-id="${u.id}"><span class="player-active" style="--player-color:${u.color}"></span><span class="player-name">${u.name}${u.isGM ? " [GM]" : ""}</span></li>`).join("");
   const chat = `<section id="chat" class="tab sidebar-tab chat-sidebar active" data-tab="chat">
       <div class="chat-scroll"><ol class="chat-log plain">
         <li class="chat-message message flexcol" data-message-id="m1"><header class="message-header flexrow"><h4 class="message-sender">Gamemaster</h4><span class="message-metadata"><time>2m ago</time></span></header><div class="message-content"><p>The fog lifts. A ship's lantern blinks twice off the starboard bow.</p></div></li>
+        <li class="chat-message message flexcol" data-message-id="m3"><header class="message-header flexrow"><h4 class="message-sender">Captain Vex</h4><span class="message-metadata"><time>1m ago</time></span></header><div class="message-content"><form class="roll-card standin-system-card"><div class="card-title">Spirit</div><div class="outcome"><div class="roll-title"><span>1d20 + Spirit</span></div><div class="roll-result"><span>1 + 0 = 1</span></div></div></form></div></li>
+        <li class="chat-message message flexcol" data-message-id="m4"><header class="message-header flexrow"><h4 class="message-sender">Old Marrow</h4><span class="message-metadata"><time>now</time></span></header><div class="message-content"><span class="flavor-text">Attack with a cutlass</span><div class="dice-roll"><div class="dice-result"><div class="dice-formula">1d20 + 3</div><h4 class="dice-total">21</h4></div></div></div></li>
         <li class="chat-message message flexcol whisper" data-message-id="m2"><header class="message-header flexrow"><h4 class="message-sender">Player One</h4><span class="message-metadata"><time>1m ago</time></span></header><div class="message-content"><p>(whisper) I keep my hand on my pistol.</p></div></li>
       </ol></div>
       <div class="chat-form"><div id="chat-controls"><div id="message-modes" class="split-button"><button type="button" class="ui-control icon fa-solid fa-globe active" aria-pressed="true"></button><button type="button" class="ui-control icon fa-solid fa-mask"></button></div><div class="control-buttons"><button type="button" class="ui-control icon fa-solid fa-dice-d20"></button></div></div>
@@ -51,12 +80,7 @@ export function foundryDOM({ full = false, actors = [], users = [] } = {}) {
       <menu id="scene-controls-tools" class="flexcol">${ctrl("fa-expand", true)}${ctrl("fa-bullseye")}</menu></div>
     </div>
     <div id="ui-left-column-2">
-      <nav id="scene-navigation">
-        <menu id="scene-navigation-active" class="scene-navigation-menu">${`<li class="scene active" data-scene-id="s0"><span class="scene-name">The Drowned Coast</span><ul class="scene-players"><li class="scene-player" style="--color-bg:#c63; --color-border:#000">P</li></ul></li>`}</menu>
-        <menu id="scene-navigation-viewed" class="scene-navigation-menu"><li class="scene view" data-scene-id="s1"><span class="scene-name">Port Saint Ignis</span></li></menu>
-        <div class="inactive-container"><menu id="scene-navigation-inactive" class="scene-navigation-menu" ${full ? 'style="position:absolute;inset:0;background:rgba(255,255,255,.5)"' : ""}>${sceneList}</menu></div>
-        <a id="scene-navigation-expand" class="ui-control icon fa-solid fa-caret-down" role="button"></a>
-      </nav>
+      ${sceneNav({ full, expanded })}
       <aside id="players" class="faded-ui"><ol id="players-active" class="players-list">${players}</ol><ol id="players-inactive" class="players-list"></ol>
         <div id="performance-stats" class="flexrow"><label>Latency</label><span>34ms</span><label>FPS</label><span>60</span></div></aside>
     </div>

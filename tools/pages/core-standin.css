@@ -1,7 +1,7 @@
 /* A rough stand-in for Foundry v14's own core layout, only so the theme has something to sit on in the
    visual checks. It is NOT Foundry's stylesheet: real-Foundry checks (test plan) remain the final word. */
-@layer modules, core;
-@layer core {
+@layer reset, variables, elements, blocks, applications, compatibility, layouts, system, modules, exceptions;
+@layer applications {
   html, body { margin: 0; height: 100%; overflow: hidden; font: 14px "Signika", "Segoe UI", sans-serif; }
   body { background:
     radial-gradient(circle at 20% 30%, rgba(255,255,255,.25), transparent 30%),
@@ -48,7 +48,19 @@
   .journal-sidebar .toc li.page .page-heading { display: flex; gap: 6px; padding: 4px 8px; align-items: center; }
   .journal-entry-content { flex: 1; overflow: auto; padding: 12px 18px; }
   #players { display: flex; flex-direction: column; }
-  #scene-navigation .inactive-container { display: none; }
-  body.kmui-nav-open #scene-navigation .inactive-container, body.standin-nav-open #scene-navigation .inactive-container { display: block; }
+  /* v14: the list sits in the row; items are wide light pills with dark text */
+  #scene-navigation { display: flex; gap: 6px; }
+  #scene-navigation li.scene { display: flex; padding: 4px 8px; }
+  #scene-navigation-inactive li.scene { width: 512px; background: rgba(255,255,255,.6); color: #222; }
+  .journal-entry-page h1, .journal-entry-page h2 { color: #111; }
   #hud { display: none; }
+}
+
+/* stand-in for a game system's own styles (Foundry puts them in the "system" layer) */
+@layer system {
+  .roll-card .card-title { background: #d40000; color: #fff; font: 700 22px Georgia, serif; text-align: center; padding: 4px; }
+  .roll-card .roll-title { text-align: center; color: #222; padding: 4px; }
+  .roll-card .roll-result { background: #000; color: #fff; text-align: center; font: 700 18px Georgia, serif; padding: 2px; }
+  .standin-system-box { background: #20242a; color: #e8e8e8; padding: 6px 10px; border-radius: 6px; }
+  .standin-system-box h4 { color: #f0c060; }
 }

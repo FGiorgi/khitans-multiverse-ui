@@ -19,7 +19,12 @@
       "PartyHint": "Only with the Party HUD module: what the bars and badges under each portrait show.",
       "PartyButton": "Set up bars",
       "Calendar": "Calendar element",
-      "CalendarHint": "Technical address (CSS selector) of the calendar module's widget. The interface moves it into the top-right calendar bar. Leave the default unless asked."
+      "CalendarHint": "Technical address (CSS selector) of the calendar module's widget. The interface moves it into the top-right calendar bar. Leave the default unless asked.",
+      "Journal": "Journal style",
+      "JournalHint": "Themed: parchment pages with our headings and links; the game system's and the author's own colours always win, and any text that would be hard to read is fixed automatically. Frame only: parchment window, page content as the system draws it. Off: journals are left entirely to Foundry and the system.",
+      "JournalThemed": "Themed",
+      "JournalFrame": "Frame only",
+      "JournalOff": "Off"
     },
     "Save": "Save",
     "Players": "Players",
@@ -36,7 +41,7 @@
     },
     "Party": {
       "Title": "Party HUD bars and badges",
-      "Hint": "Each field is a path inside the actor's data (what comes after \"system.\"). A bar left empty shows the actor's own token bar instead; a badge left empty is not shown.",
+      "Hint": "Each field is a path inside the actor's data (what comes after \"system.\"). Click a field to pick from the paths your actors really have, with a sample value. A bar left empty shows the actor's own token bar instead; a badge left empty is not shown.",
       "Example": "Example: a path to an object with value and max (like attributes.hp) needs no Max field. Icons are Font Awesome classes, e.g. fa-solid fa-heart.",
       "PresetLabel": "Start from",
       "Apply": "Fill in",
@@ -51,7 +56,8 @@
       "Max": "Max path",
       "Label": "Label",
       "Color": "Colour",
-      "Icon": "Icon"
+      "Icon": "Icon",
+      "MaxAuto": "automatic"
     }
   }
 }

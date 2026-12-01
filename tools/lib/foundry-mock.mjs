@@ -3,7 +3,7 @@
 // Anything not mocked explicitly is a recording stub: accessing it never throws, but the path is logged
 // in `mock.unmocked`, so the report shows which real APIs the code touched and must be checked against v14.
 import { JSDOM } from "jsdom";
-import { foundryDOM, fakeActors, fakeUsers } from "./standin-dom.mjs";
+import { foundryDOM, fakeActors, fakeUsers, fakeTrackedAttributes } from "./standin-dom.mjs";
 
 const foundryGet = (o, p) => String(p).split(".").reduce((x, k) => x?.[k], o);
 
@@ -144,7 +144,7 @@ export function createMock({ lang = "en", isGM = true, settings = {}, systemId =
       sidebar: withStub({ Sidebar: { TABS: { chat: { icon: "fa-solid fa-comments", tooltip: "Chat" }, combat: { icon: "fa-solid fa-swords", tooltip: "Combat" }, settings: { icon: "fa-solid fa-cogs", tooltip: "Settings" }, cards: { icon: "fa-solid fa-cards", tooltip: "Cards", gmOnly: true } } } }, "foundry.applications.sidebar"), handlebars: withStub({ renderTemplate: async () => "", loadTemplates: async () => {} }, "foundry.applications.handlebars"),
       ux: withStub({ TextEditor: withStub({ enrichHTML: async s => s }, "TextEditor") }, "foundry.applications.ux"),
     }, "foundry.applications"),
-    documents: withStub({}, "foundry.documents"),
+    documents: withStub({ TokenDocument: withStub({ getTrackedAttributes: fakeTrackedAttributes }, "TokenDocument") }, "foundry.documents"),
   }, "foundry");
 
   const notes = [];

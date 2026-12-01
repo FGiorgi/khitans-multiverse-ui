@@ -151,6 +151,53 @@ Hooks.on("renderApplicationV2", (app, el) => {
 });
 for (const h of ["updateActor", "updateToken"]) Hooks.on(h, () => { if (state.on) W(() => decoratePartyHud()); });
 
+/* ------------------------------------------------------------------ suggestions for the path fields
+   Built from the actors this world really has: the Party HUD members (else the player-owned actors).
+   First Foundry's own list of token-bar attributes (what the token settings offer, defined by the system);
+   if the system gives none, every number found in the actors' data. Each comes with a sample value. */
+function suggestionActors() {
+  const all = game.actors?.contents ?? [];
+  let list = [...document.querySelectorAll("#party-monitor-dock [data-actor-id]")].map(e => game.actors?.get(e.dataset.actorId)).filter(Boolean);
+  if (!list.length) list = all.filter(a => a.hasPlayerOwner);
+  if (!list.length) list = all.slice(0, 5);
+  return [...new Set(list)].slice(0, 8);
+}
+const sampleOf = (actor, path, bar) => {
+  if (bar) { const r = readBar(actor, path, ""); return r.value === null ? null : `${r.value}${r.max !== null ? "/" + r.max : ""}`; }
+  const v = read(actor, path); const x = v && typeof v === "object" ? v.value : v;
+  return typeof x === "number" || (typeof x === "string" && x.length < 12) ? String(x) : null;
+};
+export function pathSuggestions() {
+  const bars = new Map(), values = new Map();
+  const TD = foundry.documents?.TokenDocument ?? CONFIG.Token?.documentClass;
+  const add = (map, actor, path, bar) => {
+    if (!cleanPath(path) || map.has(path)) return;
+    const sample = sampleOf(actor, path, bar);
+    if (sample !== null) map.set(path, sample);
+  };
+  for (const actor of suggestionActors()) W(() => {
+    let tracked = null;
+    try { tracked = TD?.getTrackedAttributes?.(dataOf(actor)); } catch (e) { tracked = null; }
+    const list = (k) => (tracked?.[k] ?? []).map(p => Array.isArray(p) ? p.join(".") : String(p));
+    if (list("bar").length || list("value").length) {
+      for (const p of list("bar")) add(bars, actor, p, true);
+      for (const p of list("value")) add(values, actor, p, false);
+      return;
+    }
+    const walk = (o, path, depth) => {
+      if (!o || typeof o !== "object" || depth > 5 || values.size + bars.size > 300) return;
+      if (typeof o.value === "number" && typeof o.max === "number") add(bars, actor, path, true);
+      for (const [k, v] of Object.entries(o)) {
+        const p = path ? `${path}.${k}` : k;
+        if (typeof v === "number") add(values, actor, p, false);
+        else if (v && typeof v === "object" && !Array.isArray(v)) walk(v, p, depth + 1);
+      }
+    };
+    walk(dataOf(actor), "", 0);
+  });
+  return { bars, values };
+}
+
 /* ------------------------------------------------------------------ the settings window */
 export class PartyConfig extends AppV2 {
   static DEFAULT_OPTIONS = {
@@ -164,15 +211,18 @@ export class PartyConfig extends AppV2 {
   async _renderHTML() {
     const c = this.#draft ?? partyConfig();
     const opts = Object.keys(PRESETS).map(k => `<option value="${esc(k)}" ${k === c.preset ? "selected" : ""}>${esc(L(`Party.Preset.${k}`))}</option>`).join("");
-    const t = (n, v, ph = "") => `<input type="text" name="${n}" value="${esc(v)}" placeholder="${esc(ph)}" spellcheck="false">`;
+    const t = (n, v, ph = "", list = "") => `<input type="text" name="${n}" value="${esc(v)}" placeholder="${esc(ph)}" spellcheck="false" autocomplete="off"${list ? ` list="${list}"` : ""}>`;
+    const { bars: sb, values: sv } = pathSuggestions();
+    const opts2 = (...maps) => maps.flatMap(m => [...m]).map(([p, v]) => `<option value="${esc(p)}">${esc(v)}</option>`).join("");
+    const lists = `<datalist id="kmui-pc-list-bars">${opts2(sb, sv)}</datalist><datalist id="kmui-pc-list-values">${opts2(sv, sb)}</datalist>`;
     const col = (n, v) => `<input type="color" name="${n}" value="${esc(v)}">`;
     const bars = c.bars.map((b, i) => `<tr><td class="kmui-pc-slot">${esc(L("Party.Bar", { n: i + 1 }))}</td>
-      <td>${t(`bars.${i}.path`, b.path, L("Party.TokenBar", { n: i + 1 }))}</td><td>${t(`bars.${i}.max`, b.max)}</td>
+      <td>${t(`bars.${i}.path`, b.path, L("Party.TokenBar", { n: i + 1 }), "kmui-pc-list-bars")}</td><td>${t(`bars.${i}.max`, b.max, "", "kmui-pc-list-values")}</td>
       <td>${t(`bars.${i}.label`, b.label)}</td><td>${col(`bars.${i}.color`, b.color)}</td><td></td></tr>`).join("");
     const badges = c.badges.map((b, i) => `<tr><td class="kmui-pc-slot">${esc(L("Party.Badge", { n: i + 1 }))}</td>
-      <td>${t(`badges.${i}.path`, b.path, L("Party.Off"))}</td><td></td>
+      <td>${t(`badges.${i}.path`, b.path, L("Party.Off"), "kmui-pc-list-values")}</td><td></td>
       <td>${t(`badges.${i}.label`, b.label)}</td><td>${col(`badges.${i}.color`, b.color)}</td><td>${t(`badges.${i}.icon`, b.icon)}</td></tr>`).join("");
-    return `<p class="hint">${esc(L("Party.Hint"))}</p>
+    return `${lists}<p class="hint">${esc(L("Party.Hint"))}</p>
       <div class="kmui-pc-preset"><label for="kmui-pc-preset">${esc(L("Party.PresetLabel"))}</label>
         <select id="kmui-pc-preset" name="preset">${opts}</select>
         <button type="button" data-action="preset"><i class="fa-solid fa-wand-magic-sparkles" inert></i> ${esc(L("Party.Apply"))}</button></div>
@@ -181,7 +231,24 @@ export class PartyConfig extends AppV2 {
       <p class="hint">${esc(L("Party.Example"))}</p>
       <footer class="form-footer"><button type="submit" class="default"><i class="fa-solid fa-floppy-disk" inert></i> ${esc(L("Save"))}</button></footer>`;
   }
-  _replaceHTML(result, content) { content.innerHTML = result; }
+  _replaceHTML(result, content) {
+    content.innerHTML = result;
+    /* a bar path: if it holds value and max, the Max field fills itself (or isn't needed) */
+    const actor = suggestionActors()[0];
+    const update = (input) => W(() => {
+      const i = input.name.split(".")[1], max = content.querySelector(`[name="bars.${i}.max"]`);
+      const path = cleanPath(input.value), v = actor && path ? read(actor, path) : undefined;
+      if (!max) return;
+      if (v && typeof v === "object" && "max" in v) { max.placeholder = L("Party.MaxAuto"); return; }
+      max.placeholder = "";
+      const sibling = path.replace(/\.(value|current)$/, ".max");
+      if (sibling !== path && !max.value && actor && typeof read(actor, sibling) === "number") max.value = sibling;
+    });
+    for (const input of content.querySelectorAll('input[name^="bars."][name$=".path"]')) {
+      input.addEventListener("change", () => update(input));
+      update(input);
+    }
+  }
   static readForm(form) {
     const v = (n) => form.querySelector(`[name="${n}"]`)?.value ?? "";
     const out = foundry.utils.deepClone(PARTY_DEFAULT);

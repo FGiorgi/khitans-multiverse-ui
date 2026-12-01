@@ -109,6 +109,7 @@ export function buildChrome() {
 
   renderLogo();
   renderTitle();
+  W(sceneTooltips);
   renderPlayersButton();
 }
 
@@ -166,9 +167,14 @@ function placeTopLeft() {
   root.setProperty("--kmui-logo-bottom", `${Math.round(logo?.bottom ?? 0)}px`);
   /* the players button follows the scene button(s) */
   const nav = $("#scene-navigation");
-  const parts = nav ? [...nav.children].filter(c => !c.matches(".inactive-container, #scene-navigation-inactive") && visible(c)) : [];
+  const parts = navRow(nav).filter(visible);
   const right = parts.length ? Math.max(...parts.map(c => c.getBoundingClientRect().right)) : (logo ? logo.right + 10 : edge);
   root.setProperty("--kmui-players-left", `${Math.round(right + 8)}px`);
+}
+/* the scene button row: everything in #scene-navigation except the dropdown list (v14: #scene-navigation-inactive,
+   Monk's Scene Navigation: .inactive-container), which floats under the button */
+function navRow(nav) {
+  return nav ? [...nav.children].filter(c => !c.matches(".inactive-container, #scene-navigation-inactive")) : [];
 }
 function placePlayers() {
   const b = $("#kmui-players-btn")?.getBoundingClientRect();
@@ -232,6 +238,16 @@ Hooks.on("renderApplicationV2", (app, el) => {
   requestAnimationFrame(() => W(adoptCalendar));
 });
 
+/* ------------------------------------------------------------------ scene names
+   Long names end in "…" in the top bar and the dropdown: give every scene its full name as a tooltip. */
+export function sceneTooltips() {
+  for (const li of document.querySelectorAll("#scene-navigation li.scene")) {
+    const name = (li.querySelector(".scene-name, .ellipsis")?.textContent ?? "").trim();
+    if (name && !li.dataset.tooltip) li.dataset.tooltip = name;
+  }
+}
+Hooks.on("renderSceneNavigation", () => { if (state.on) requestAnimationFrame(() => W(sceneTooltips)); });
+
 /* ------------------------------------------------------------------ the frame */
 let frameTimer = null, lastKey = "", pmTries = 0;
 export function scheduleFrame(force = false) {
@@ -244,8 +260,6 @@ bus.scheduleFrame = scheduleFrame;
 
 function buildFrame() {
   const svg = $("#kmui-frame"); if (!svg) return;
-  /* the scene list is open: show its panel (Foundry keeps the empty container in the page) */
-  document.body.classList.toggle("kmui-nav-open", visible($("#scene-navigation-inactive")));
   placeTopLeft();
   const Wd = innerWidth, Ht = innerHeight;
   const compact = document.body.classList.contains("kmui-compact");
@@ -254,11 +268,10 @@ function buildFrame() {
   const topBox = (r, p) => r && rects.push([r.left - p, 0, r.width + 2 * p, r.bottom + p]);
   const box = (r, p) => r && rects.push([r.left - p, r.top - p, r.width + 2 * p, r.height + 2 * p]);
 
-  /* top-left: logo + scene menu + players button, one piece */
-  const nav = $("#scene-navigation");
-  const navParts = nav ? [...nav.children].filter(c => !c.matches(".inactive-container, #scene-navigation-inactive")) : [];
-  topBox(unionRect([$("#kmui-logo"), ...navParts, $("#kmui-players-btn")].filter(Boolean)), 9);
+  /* top-left: the logo has its own block; the scene and players buttons sit on a thin bar the height of a
+     button, joined to it. The open scene list is a floating panel, never part of the frame. */
   topBox(unionRect([$("#kmui-logo")].filter(Boolean)), 6);
+  topBox(unionRect([...navRow($("#scene-navigation")), $("#kmui-players-btn")].filter(Boolean)), 9);
   /* title */
   const title = $("#kmui-title"); if (title && !title.hidden) topBox(unionRect([title]), 7);
   /* scene controls (both columns) */

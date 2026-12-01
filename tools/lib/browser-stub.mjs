@@ -1,6 +1,6 @@
 // In-browser stand-in for the bits of Foundry v14 the module touches, for the visual checks (tools/visual.mjs).
 // Builds the stand-in interface, loads the module's real scripts, fires init → ready, then opens a "view".
-import { foundryDOM, fakeActors, fakeUsers, OPTIONAL_MODULES } from "./standin-dom.mjs";
+import { foundryDOM, fakeActors, fakeUsers, OPTIONAL_MODULES, fakeTrackedAttributes } from "./standin-dom.mjs";
 
 const MOD = "khitans-multiverse-ui";
 const getP = (o, p) => String(p).split(".").reduce((x, k) => x?.[k], o);
@@ -11,7 +11,7 @@ export async function boot(q) {
   const translations = await (await fetch(`/modules/${MOD}/lang/${lang}.json`)).json();
 
   const users = fakeUsers(isGM), actors = fakeActors(systemId);
-  const { iface, extras } = foundryDOM({ full, actors, users });
+  const { iface, extras } = foundryDOM({ full, actors, users, expanded: view === "scenes" });
   document.body.className = `vtt game system-${systemId} theme-dark`;
   document.body.innerHTML = `<div id="board"></div><div id="hud" class="themed theme-dark"></div><div id="interface" class="interface">${iface}</div>${extras}`;
 
@@ -62,6 +62,7 @@ export async function boot(q) {
     },
     foundry: {
       utils: { deepClone: o => structuredClone(o), getProperty: getP, saveDataToFile: () => {} },
+      documents: { TokenDocument: { getTrackedAttributes: fakeTrackedAttributes } },
       applications: { api: { ApplicationV2 }, sidebar: { Sidebar: { TABS: {} } } },
     },
     ui: { notifications: { info() {}, warn() {}, error() {} } },
@@ -77,11 +78,13 @@ export async function boot(q) {
     for (const b of document.querySelectorAll("#sidebar-tabs [data-tab]")) { const on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); } };
   switch (view) {
     case "actors": show("actors"); break;
-    case "scenes": document.body.classList.add("standin-nav-open"); break;
+    case "scenes": break;
     case "players": document.getElementById("kmui-players-btn")?.click(); break;
     case "tabs": await api.tabs(); break;
     case "party-config": await api.party(); break;
     case "journal": openJournal(); break;
+    case "journal-boxes": openJournal(true); break;
+    case "journal-frame": await settings.set(MOD, "journalStyle", "frame"); openJournal(true); break;
     case "combat": document.getElementById("combat-dock").style.display = ""; document.body.classList.add("ctd-dock-visible"); break;
   }
   api.rebuild();
@@ -89,7 +92,7 @@ export async function boot(q) {
   document.body.dataset.ready = "1";
 }
 
-function openJournal() {
+function openJournal(boxes = false) {
   const el = document.createElement("div");
   el.className = "application sheet journal-entry"; el.id = "journal-standin";
   el.style.cssText = "left:380px;top:90px;width:820px;height:640px";
@@ -109,7 +112,14 @@ function openJournal() {
         <h4>Supplies</h4><table><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Rope</td><td>2 s</td></tr><tr><td>Lantern oil</td><td>5 s</td></tr></tbody></table>
         <hr><blockquote>“The sea keeps what it takes.” — old sailor's saying</blockquote>
         <section class="secret"><p>Only the GM knows: the lighthouse keeper is a ghost.</p></section><a href="#">plain link</a>
+        ${boxes ? `<table><tbody><tr><td style="color:#ffffff;background-color:#008044"><p><strong>NEARBY</strong></p><p class="MsoNormal"><a class="content-link"><i class="fa-solid fa-file-lines"></i>St. Martin</a>, ~5 mi S</p><p class="MsoNormal">The Dead Islands, ~80 mi NW, see <a href="#">Down Among the Dead</a>.</p></td></tr></tbody></table>
+        <h2><span style="font-family:Georgia"><strong>Eel Island</strong></span></h2>
+        <table><tbody><tr><td style="color:#ffffff;background-color:#000000"><p><span style="text-decoration:underline">THE EXPLORATION GAMEPLAY LOOP</span></p><p class="MsoNormal"><em>Tracking time, managing supplies and keeping night watch.</em></p><h3>A heading inside a dark box</h3></td></tr></tbody></table>
+        <p class="MsoNormal" style="color:#008044"><strong>*WILDERNESS EXPLORATION</strong></p>
+        <div class="standin-system-box"><h4>System-styled box</h4><p>A game system's own dark panel, styled in the system layer.</p></div>` : ""}
       </section></article></div></section>
   </section>`;
   document.body.append(el);
+  if (boxes) el.querySelector(".journal-entry-content").scrollTop = 99999;
+  Hooks.callAll("renderApplicationV2", {}, el);   // as Foundry does when a journal opens
 }

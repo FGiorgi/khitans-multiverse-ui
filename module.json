@@ -2,7 +2,7 @@
   "id": "khitans-multiverse-ui",
   "title": "Khitan's Multiverse UI",
   "description": "A growing collection of themed interfaces for Foundry VTT v14, one look per genre, for any world and any game system. First theme: Wood & Parchment, with a carved-wood frame that follows the interface, scene and player dropdowns, bookmark-ribbon sidebar tabs, a see-through sidebar, and parchment windows and journals. Purely visual: it never touches your game system's sheets or data. Each user can switch it off in their settings.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "authors": [
     {
       "name": "FGiorgi"
@@ -29,5 +29,5 @@
   ],
   "url": "https://github.com/FGiorgi/khitans-multiverse-ui",
   "manifest": "https://github.com/FGiorgi/khitans-multiverse-ui/releases/latest/download/module.json",
-  "download": "https://github.com/FGiorgi/khitans-multiverse-ui/releases/download/0.1.1/module.zip"
+  "download": "https://github.com/FGiorgi/khitans-multiverse-ui/releases/download/0.1.2/module.zip"
 }

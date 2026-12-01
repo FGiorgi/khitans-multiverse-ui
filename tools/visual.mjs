@@ -27,6 +27,8 @@ const VIEWS = [
   ["choose-tabs", "view=tabs" + LOGO],
   ["party-config", "view=party-config&winx=360" + LOGO],
   ["journal", "view=journal" + LOGO],
+  ["journal-boxes", "view=journal-boxes" + LOGO],
+  ["journal-frame-only", "view=journal-frame" + LOGO],
   ["full-modules", "view=main&full=1&system=test-system-beta" + LOGO + "&party=" + encodeURIComponent(JSON.stringify({ badges: [{ path: "luck", label: "Luck" }] }))],
   ["calendar-drawer", "view=main&full=1" + LOGO, { hover: "#simple-timekeeping" }],
   ["carousel-combat", "view=combat&full=1" + LOGO],

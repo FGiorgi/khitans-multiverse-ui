@@ -11,6 +11,7 @@ import { applyHiddenTabs, TabsConfig } from "./tabs.js";
 import { PartyConfig, PARTY_DEFAULT, decoratePartyHud } from "./party.js";
 import { buildChrome, renderLogo, renderTitle, adoptCalendar, scheduleFrame, watch, calendarEl } from "./frame.js";
 import { tintFolders } from "./folders.js";
+import "./readable.js";
 
 let link = null;
 
@@ -51,6 +52,12 @@ Hooks.once("init", () => {
     name: "KMUI.Settings.Party", label: "KMUI.Settings.PartyButton", hint: "KMUI.Settings.PartyHint",
     icon: "fa-solid fa-users", type: PartyConfig, restricted: true
   });
+  game.settings.register(MOD, "journalStyle", {
+    name: "KMUI.Settings.Journal", hint: "KMUI.Settings.JournalHint",
+    scope: "world", config: true, type: String, default: "themed",
+    choices: { themed: "KMUI.Settings.JournalThemed", frame: "KMUI.Settings.JournalFrame", off: "KMUI.Settings.JournalOff" },
+    onChange: () => applyJournalStyle()
+  });
   game.settings.register(MOD, "calendar", {
     name: "KMUI.Settings.Calendar", hint: "KMUI.Settings.CalendarHint",
     scope: "world", config: true, type: String,
@@ -67,6 +74,7 @@ Hooks.once("init", () => {
   document.head.append(link);
   document.body.classList.add("kmui");
   applyCompact();
+  applyJournalStyle();
   addEventListener("resize", () => { applyCompact(); scheduleFrame(); });
 });
 
@@ -143,6 +151,13 @@ function keepTokenHudClassic() {
   new MutationObserver(() => W(apply)).observe(hud, { attributes: true, attributeFilter: ["class"] });
 }
 
+/* ------------------------------------------------------------------ journal style: themed / frame only / off */
+function applyJournalStyle() {
+  if (!state.on) return;
+  const mode = setting("journalStyle") ?? "themed";
+  for (const m of ["themed", "frame", "off"]) document.body.classList.toggle(`kmui-journal-${m}`, mode === m);
+}
+
 /* ------------------------------------------------------------------ compact */
 function applyCompact() {
   if (!state.on) return;
@@ -172,7 +187,7 @@ function report() {
   out.push(`calendar: ${cal ? cal.tagName + "#" + cal.id + "." + cal.className + " " + r(cal) : "—"}`);
   out.push(`party HUD setting: ${JSON.stringify(setting("partyHud") ?? {})}`);
   out.push(`islands: ${$("#kmui-islands")?.innerHTML ?? "—"}`);
-  for (const sel of ["#sidebar-tabs", "#scene-navigation", "#players", "#party-monitor-dock"]) out.push(`--- ${sel}\n${$(sel)?.outerHTML.replace(/\s+/g, " ").slice(0, 6000) ?? "—"}`);
+  for (const sel of ["#sidebar-tabs", "#scene-navigation", "#players", "#party-monitor-dock"]) out.push(`--- ${sel}\n${$(sel)?.outerHTML.replace(/\s+/g, " ").slice(0, 15000) ?? "—"}`);
   const save = foundry.utils?.saveDataToFile ?? globalThis.saveDataToFile;
   save(out.join("\n"), "text/plain", "kmui-report.txt");
   ui.notifications?.info(L("ReportSaved"));
