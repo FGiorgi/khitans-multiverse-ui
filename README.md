@@ -1,16 +1,6 @@
 # Khitan's Multiverse UI
 
 A growing collection of themed interfaces for **Foundry VTT v14**, one look per genre. It works in any world and with any game system, with or without other modules.
-
-More genre themes are planned. The first one is **Wood & Parchment**:
-
-* A thin carved-wood frame with a gold line that wraps around the interface (logo, scene menu, players, title, scene controls, calendar, macro bar) and reshapes itself when the interface changes.
-* Your own logo top-left (optional), the world title top-centre.
-* Foundry's scene navigation as a dropdown (works with Monk's Scene Navigation too). Foundry's players list is a second dropdown.
-* Sidebar tabs as bookmark ribbons, with a see-through sidebar and parchment panels. You choose which tabs the GM and the players see.
-* Parchment windows, dialogs, journals, tooltips, context menus and notifications. Folder colours show as a tint over the wood.
-* Compact layout for laptop screens.
-
 It is purely visual. It restyles Foundry's own interface and never touches your game system's character sheets or data, so every roll, sheet and automation keeps working. System sheets keep their own look. They only share Foundry's window frame.
 
 ## Works with (all optional)
