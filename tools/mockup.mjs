@@ -5,7 +5,7 @@
 //   3-small-screen.png  1366×768
 //   4-close-ups.png     journal headings, page pieces and chat cards side by side, at 2×
 // Usage: node tools/mockup.mjs [module-dir] --theme <id> [--out dir]      (needs Playwright + Chromium, python3 + Pillow)
-import { chromium } from "/opt/npm-tools/node_modules/playwright/index.mjs";
+import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve, join, extname, dirname } from "node:path";
@@ -67,7 +67,7 @@ const clips = [
 const parts = [];
 for (const [i, c] of clips.entries()) { const f = join(out, `_part${i}.png`); await page.screenshot({ path: f, clip: c }); parts.push(f); }
 await browser.close(); server.close();
-execFileSync("python3", ["-I", "-c", `
+execFileSync(process.platform === "win32" ? "py" : "python3", ["-I", "-c", `
 import sys
 from PIL import Image
 ims=[Image.open(p) for p in sys.argv[2:]]

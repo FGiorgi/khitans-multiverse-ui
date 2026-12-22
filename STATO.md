@@ -1,7 +1,10 @@
 # Stato (2026-12-22)
-Fatto: impostazione approvata; file di progetto creati.
+Fatto: primo avvio completato. Sorgente 0.3.10 su GitHub (commit 8f46d4e), storia collegata.
+Strumenti tools/ adattati a Windows (Playwright, `py` al posto di python3). `bash tools/check.sh` PASSATO.
+Nota: il confronto grafico segnala tutte le schermate "cambiate" (3-17%): immagini di riferimento nate su Linux, probabilmente solo differenza di caratteri. Non aggiornate (da decidere: `--update`).
+Pillow non installato: serve solo a tools/mockup.mjs (proposte grafiche).
+Impostazioni: autoCompactWindow 200000 già presente per Sonnet 5.5.
 Da fare:
-1. PRIMO_AVVIO.md.
-2. Correzioni note di khitans-multiverse-ui (prima controllare in CHANGELOG.md quali sono già fatte nella 0.3.9 e 0.3.10): calendario con clic; schede modificate in Black Flag; menu scene contro il logo; link Wood & Parchment; clic destro nelle pagine del diario; testo bianco sulle schede scena.
-Attenzione: su GitHub il sorgente è fermo alla 0.1.2; l'ultima release è la 0.3.10.
-Controlli: /usage mai · /doctor mai
+1. Correzioni note di khitans-multiverse-ui (prima controllare in CHANGELOG.md quali sono già fatte nella 0.3.9 e 0.3.10): calendario con clic; schede modificate in Black Flag; menu scene contro il logo; link Wood & Parchment; clic destro nelle pagine del diario; testo bianco sulle schede scena.
+2. Decidere se aggiornare le immagini di riferimento su Windows.
+Controlli: /usage mai · /doctor mai (chiedere al proprietario)

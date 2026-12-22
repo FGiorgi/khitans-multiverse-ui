@@ -3,10 +3,11 @@
 # Usage: tools/release.sh <module-dir> <new-version>
 # Output: <module-dir>/dist/<id>-<version>/{module.json,module.zip}   (dist/ is not part of the zip)
 set -euo pipefail
+PY=python3; command -v py >/dev/null && ! python3 -c "" 2>/dev/null && PY=py
 DIR=$(cd "$1" && pwd); VER="$2"
 cd "$DIR"
-ID=$(python3 -c "import json;print(json.load(open('module.json'))['id'])")
-python3 - "$VER" <<'PY'
+ID=$("$PY" -c "import json;print(json.load(open('module.json'))['id'])")
+"$PY" - "$VER" <<'PY'
 import json,sys,re
 v=sys.argv[1]; m=json.load(open('module.json'))
 m['version']=v
@@ -19,7 +20,7 @@ PY
 for f in $(find scripts -name '*.js' -o -name '*.mjs' 2>/dev/null); do
   node --check "$f" || { echo "SYNTAX ERROR in $f"; exit 1; }
 done
-for j in module.json $(find lang -name '*.json' 2>/dev/null); do python3 -c "import json;json.load(open('$j'))" || { echo "BAD JSON $j"; exit 1; }; done
+for j in module.json $(find lang -name '*.json' 2>/dev/null); do "$PY" -c "import json;json.load(open('$j'))" || { echo "BAD JSON $j"; exit 1; }; done
 OUT="$DIR/dist/$ID-$VER"; mkdir -p "$OUT"; rm -f "$OUT/module.zip"
 INCL=$(ls -d module.json README.md CHANGELOG.md LICENSE scripts styles lang fonts assets templates packs 2>/dev/null | tr '\n' ' ' || true)
 zip -qr "$OUT/module.zip" $INCL -x '*/.DS_Store'

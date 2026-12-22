@@ -5,7 +5,7 @@
 //      (the page is shot a second time with all text made transparent, so wood, glass and the map count)
 //   3. build-to-build compare with tools/baseline/<view>.png: any changed view is listed (intended? then --update)
 // Usage: node tools/visual.mjs [module-dir] [--update] [--only view1,view2]     Exit 1 on contrast failures or console errors.
-import { chromium } from "/opt/npm-tools/node_modules/playwright/index.mjs";
+import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync, copyFileSync } from "node:fs";
 import { resolve, join, extname, dirname } from "node:path";

@@ -2,7 +2,7 @@
 // Foundry (tools/macros/kmui-snapshot-macro.js) → <out-dir>/<theme>--<view>.txt. Compare two builds with
 // tools/snapshot-diff.mjs: every element's box and computed styles, old vs new.
 // Usage: node tools/snapshot.mjs <module-dir> <out-dir>
-import { chromium } from "/opt/npm-tools/node_modules/playwright/index.mjs";
+import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, join, extname } from "node:path";
