@@ -7,4 +7,4 @@ Impostazioni: autoCompactWindow 200000 già presente per Sonnet 5.5.
 Da fare:
 1. Correzioni note di khitans-multiverse-ui (prima controllare in CHANGELOG.md quali sono già fatte nella 0.3.9 e 0.3.10): calendario con clic; schede modificate in Black Flag; menu scene contro il logo; link Wood & Parchment; clic destro nelle pagine del diario; testo bianco sulle schede scena.
 2. Decidere se aggiornare le immagini di riferimento su Windows.
-Controlli: /usage mai · /doctor mai (chiedere al proprietario)
+Controlli: /usage 2026-12-22 (limite settimanale al 92%, si azzera il 23/12 alle 13:00 UTC) · /doctor mai (chiedere al proprietario)
