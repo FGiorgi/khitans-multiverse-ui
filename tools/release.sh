@@ -23,7 +23,21 @@ done
 for j in module.json $(find lang -name '*.json' 2>/dev/null); do "$PY" -c "import json;json.load(open('$j'))" || { echo "BAD JSON $j"; exit 1; }; done
 OUT="$DIR/dist/$ID-$VER"; mkdir -p "$OUT"; rm -f "$OUT/module.zip"
 INCL=$(ls -d module.json README.md CHANGELOG.md LICENSE scripts styles lang fonts assets templates packs 2>/dev/null | tr '\n' ' ' || true)
-zip -qr "$OUT/module.zip" $INCL -x '*/.DS_Store'
+if command -v zip >/dev/null; then
+  zip -qr "$OUT/module.zip" $INCL -x '*/.DS_Store'
+else
+  "$PY" - "$OUT/module.zip" $INCL <<'PYZ'
+import sys,os,zipfile
+z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_DEFLATED)
+for p in sys.argv[2:]:
+    if os.path.isdir(p):
+        for r,_,fs in os.walk(p):
+            for f in fs:
+                if f!=".DS_Store": z.write(os.path.join(r,f).replace("\\","/"))
+    else: z.write(p)
+z.close()
+PYZ
+fi
 cp module.json "$OUT/"
 unzip -p "$OUT/module.zip" module.json | grep -q "\"version\": \"$VER\"" || { echo "zip has wrong version"; exit 1; }
 unzip -l "$OUT/module.zip" | grep -q " tools/" && { echo "tools/ must not be in the zip"; exit 1; }
