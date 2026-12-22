@@ -2,7 +2,7 @@
   "id": "khitans-multiverse-ui",
   "title": "Khitan's Multiverse UI",
   "description": "A growing collection of themed interfaces for Foundry VTT v14, one look per genre, for any world and any game system. The GM picks the theme for the world. Themes: Wood & Parchment (a carved-wood frame, parchment windows and journals, bookmark-ribbon tabs) and Black Flag (a grim pirate look: tarred boards nailed together, the title painted on a board, torn black flags for tabs, wanted posters for the Party HUD, journals as a captain's log with rope, skulls and wax seals, chat messages as torn notes nailed up). Purely visual: it never touches your game system's sheets or data. Each user can switch it off in their settings.",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "authors": [
     {
       "name": "FGiorgi"
@@ -29,5 +29,5 @@
   ],
   "url": "https://github.com/FGiorgi/khitans-multiverse-ui",
   "manifest": "https://github.com/FGiorgi/khitans-multiverse-ui/releases/latest/download/module.json",
-  "download": "https://github.com/FGiorgi/khitans-multiverse-ui/releases/download/0.3.10/module.zip"
+  "download": "https://github.com/FGiorgi/khitans-multiverse-ui/releases/download/0.3.11/module.zip"
 }

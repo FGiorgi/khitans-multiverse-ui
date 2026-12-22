@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.11
+- Sidebar: tab panels no longer overflow their container (content was cut off on the left).
+
 ## 0.3.10
 - Black Flag: the scene bar's boards now tuck in behind the logo's boards instead of being drawn over them.
 
