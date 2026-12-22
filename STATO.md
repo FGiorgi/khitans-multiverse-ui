@@ -6,7 +6,7 @@ Pillow non installato: serve solo a tools/mockup.mjs (proposte grafiche).
 Impostazioni: autoCompactWindow 200000 già presente per Sonnet 5.5.
 Da fare:
 1. Le 6 correzioni risultano già nel CHANGELOG 0.3.9/0.3.10. Prova nel Foundry locale (mondo "Agnostic Test Bench", sistema generico, per tutti i moduli system-agnostic): calendario con clic OK, clic destro diario OK. Da provare: menu scene/logo, link Wood & Parchment, testo scene, schede, tema Black Flag.
-1a. Menu scene (tendina dal logo) e menu clic destro provati dal vivo con 3 scene in wood-parchment e grim-pirate: funzionano e si leggono. Non provati: link Wood & Parchment, testo schede scena nella barra; icone "x" ricerca vuote in grim-pirate (da guardare).
+1a. Provati dal vivo in entrambi i temi: menu scene, link diario/chat (corsivo, sottolineati, teal/oxblood), icone ricerca. Corretto in 0.3.12 (icone ricerca vuote in grim-pirate). Non provato a schermo: testo schede scena (barra scene non visibile senza scena attiva).
 1b. Corretto e rilasciato in 0.3.11: schede della barra laterale larghe 300px in un contenitore da 280px, tagliate a sinistra (core.css). Verificato dal vivo in Wood & Parchment e grim-pirate (il nome "Black Flag" non è un tema a sé); poi release 0.3.11 solo dopo "pubblica".
 2. Decidere se aggiornare le immagini di riferimento su Windows.
 Controlli: /usage 2026-12-22 (limite settimanale al 92%, si azzera il 23/12 alle 13:00 UTC) · /doctor 2026-12-22 (auto mode attivato; prossimo entro 30 giorni o dopo nuovi agenti/skill; /usage entro 2026-12-29)

@@ -161,6 +161,12 @@ body.kmui .sidebar-tab.directory > .directory-header button {
 }
 body.kmui .sidebar-tab.directory > .directory-header button:hover { border-color: var(--kmui-teal); color: var(--kmui-teal-ink); }
 body.kmui .sidebar-tab.directory > .directory-header button.inline-control { background: none; border: 0; box-shadow: none; color: var(--kmui-ink-soft); }
+/* i pulsanti-icona tengono il font delle icone (il font del tema le rendeva riquadri vuoti) */
+body.kmui .sidebar-tab.directory > .directory-header button.icon,
+body.kmui .sidebar-tab.directory > .directory-header button.inline-control {
+  font-family: "Font Awesome 6 Pro", "Font Awesome 7 Pro", "Font Awesome 6 Free", "Font Awesome 7 Free", "Font Awesome 5 Free" !important;
+  font-weight: 900 !important; font-style: normal !important;
+}
 body.kmui .sidebar-tab.directory > .directory-header search { border-radius: 6px; background: var(--kmui-card); border: 1px solid var(--kmui-paper-line); }
 body.kmui .sidebar-tab.directory > .directory-header search input { background: none; border: 0; color: var(--kmui-ink); box-shadow: none; }
 body.kmui .directory .directory-item.entry { border-radius: 7px; border: 0; color: var(--kmui-ink);

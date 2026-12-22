@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.12
+- Wood & Parchment and grim-pirate: the sidebar's small icon buttons (search mode, sort, collapse folders) show their icons again; the theme font had turned them into empty boxes in grim-pirate.
+
 ## 0.3.11
 - Sidebar: tab panels no longer overflow their container (content was cut off on the left).
 
