@@ -166,7 +166,7 @@ body.kmui #sidebar-content {
   width: var(--kmui-sb-w); margin: var(--kmui-sb-top) 16px 0 0; padding: 0; box-sizing: border-box;
   height: calc(100vh - var(--kmui-sb-top) - var(--kmui-edge) - 8px); max-height: calc(100vh - var(--kmui-sb-top) - var(--kmui-edge) - 8px); overflow: hidden;
 }
-body.kmui #sidebar-content > .sidebar-tab { padding: 0; min-height: 0; max-height: 100%; }
+body.kmui #sidebar-content > .sidebar-tab { padding: 0; min-height: 0; max-height: 100%; width: 100%; min-width: 0; box-sizing: border-box; }
 body.kmui #sidebar-content > .sidebar-tab > :is(.directory-list, .combat-tracker, .chat-scroll, .placeable-tab, .directory-wrapper) { min-height: 0; overflow-y: auto; }
 body.kmui #sidebar-content > .sidebar-tab:is(#settings, #dice-so-nice) { overflow-y: auto; }
 

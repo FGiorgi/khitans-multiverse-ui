@@ -5,6 +5,7 @@ Nota: il confronto grafico segnala tutte le schermate "cambiate" (3-17%): immagi
 Pillow non installato: serve solo a tools/mockup.mjs (proposte grafiche).
 Impostazioni: autoCompactWindow 200000 già presente per Sonnet 5.5.
 Da fare:
-1. Correzioni note di khitans-multiverse-ui (prima controllare in CHANGELOG.md quali sono già fatte nella 0.3.9 e 0.3.10): calendario con clic; schede modificate in Black Flag; menu scene contro il logo; link Wood & Parchment; clic destro nelle pagine del diario; testo bianco sulle schede scena.
+1. Le 6 correzioni risultano già nel CHANGELOG 0.3.9/0.3.10. Prova nel Foundry locale (mondo "Agnostic Test Bench", sistema generico, per tutti i moduli system-agnostic): calendario con clic OK, clic destro diario OK. Da provare: menu scene/logo, link Wood & Parchment, testo scene, schede, tema Black Flag.
+1b. Trovato e corretto (non ancora rilasciato): schede della barra laterale larghe 300px in un contenitore da 280px, tagliate a sinistra (core.css). Verificato in Wood & Parchment; da riverificare negli altri temi, poi release 0.3.11 solo dopo "pubblica".
 2. Decidere se aggiornare le immagini di riferimento su Windows.
 Controlli: /usage 2026-12-22 (limite settimanale al 92%, si azzera il 23/12 alle 13:00 UTC) · /doctor 2026-12-22 (auto mode attivato; prossimo entro 30 giorni o dopo nuovi agenti/skill; /usage entro 2026-12-29)
