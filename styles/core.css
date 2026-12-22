@@ -1,0 +1,579 @@
+/* =====================================================================
+   Khitan's Multiverse UI — shared layout (every theme).
+   WHERE things sit and how big they are: frame, top bar, dropdowns, sidebar ribbons, windows,
+   Party HUD rail, optional modules. No colours, pictures or fonts here: those live in the theme
+   file (styles/themes/<theme>.css), loaded right after this one. A theme restyles, never moves.
+   System-agnostic: styles only Foundry's own interface and the optional modules listed in the
+   README; never a game system's sheets.
+   Loaded by the module script as a plain (unlayered) stylesheet at the end of <head>: it wins
+   over module styles (which Foundry puts in a cascade layer) without needing !important. The few
+   rules that must beat other modules' !important rules live in "@layer variables": for
+   !important declarations an early layer wins over later layers and over unlayered styles.
+   Everything is scoped to body.kmui, so turning the UI off removes it all.
+   ===================================================================== */
+
+/* ------------------------------------------------------------------ tokens */
+body.kmui {
+  /* geometry (compact overrides below) */
+  --kmui-btn: 34px; --kmui-slot: 46px; --kmui-bar-h: 52px; --kmui-logo-h: 74px;
+  --kmui-sb-w: 320px; --kmui-calbar-h: 14px; --kmui-ribbon-h: 46px; --kmui-ribbon-on: 60px; --kmui-edge: 11px;
+}
+body.kmui.kmui-compact {
+  --kmui-btn: 29px; --kmui-slot: 40px; --kmui-bar-h: 44px; --kmui-logo-h: 56px;
+  --kmui-sb-w: 280px; --kmui-ribbon-h: 40px; --kmui-ribbon-on: 52px; --kmui-edge: 8px;
+}
+/* no logo set: the scene controls start right under the top bar */
+body.kmui.kmui-no-logo { --kmui-logo-h: calc(var(--kmui-bar-h) - 12px); }
+body.kmui.kmui-has-calendar { --kmui-calbar-h: 56px; }
+body.kmui.kmui-compact.kmui-has-calendar { --kmui-calbar-h: 50px; }
+
+/* ------------------------------------------------------------------ frame layer
+   A sibling just before #interface; the script sets its z-index one step
+   below the interface's sections (never touch #interface's own stacking). */
+body.kmui #kmui-frame-layer { position: fixed; inset: 0; pointer-events: none; }
+body.kmui #kmui-frame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
+body.kmui #kmui-chrome > * { pointer-events: auto; }
+
+/* ------------------------------------------------------------------ top bar */
+body.kmui #kmui-logo { position: fixed; left: 10px; top: 5px; z-index: 5; user-select: none; pointer-events: none !important; }
+body.kmui #kmui-logo[hidden] { display: none; }
+/* the logo keeps its own shape: as tall as --kmui-logo-h, unless that would make it wider than 240px
+   (then it is 240px wide and less tall). --kmui-logo-ratio (width / height) comes from the image once loaded. */
+body.kmui #kmui-logo img { display: block; width: min(240px, calc(var(--kmui-logo-h) * var(--kmui-logo-ratio, 1))); height: auto; max-height: var(--kmui-logo-h); object-fit: contain; }
+body.kmui #kmui-title { position: fixed; left: 50%; top: var(--kmui-title-top, 7px); transform: translateX(calc(-50% + var(--kmui-title-shift, 0px))); z-index: 5; pointer-events: none !important; }
+body.kmui #kmui-title .kmui-title-text { white-space: nowrap; }
+body.kmui #kmui-title .kmui-title-text::before, body.kmui #kmui-title .kmui-title-text::after { content: "◆"; vertical-align: 4px; margin: 0 9px; }
+body.kmui #kmui-calbar { position: fixed; right: 16px; top: 0; width: var(--kmui-sb-w); height: var(--kmui-calbar-h); pointer-events: none !important; }
+
+/* the "dropdown button" look shared by the scene and players buttons */
+body.kmui .kmui-ddbtn,
+body.kmui #scene-navigation-viewed > li.scene {
+  height: var(--kmui-btn); display: inline-flex; align-items: center; gap: 8px; padding: 0 11px; box-sizing: border-box; cursor: pointer;
+}
+body.kmui #kmui-players-btn { position: fixed; top: calc((var(--kmui-bar-h) - var(--kmui-btn)) / 2 + 1px); left: var(--kmui-players-left, 300px); z-index: 6; }
+body.kmui #kmui-players-btn .kmui-dots { display: flex; }
+body.kmui #kmui-players-btn .kmui-dot { width: 8px; height: 8px; margin-left: -2px; }
+body.kmui #kmui-players-btn .kmui-dot:first-child { margin-left: 2px; }
+
+/* ------------------------------------------------------------------ scene navigation → dropdown
+   Foundry's own navigation (with Monk's Scene Navigation or without),
+   moved to the top bar. Its menus, right-click menus and levels all keep working. */
+body.kmui #scene-navigation {
+  position: fixed; top: calc((var(--kmui-bar-h) - var(--kmui-btn)) / 2 + 1px); left: var(--kmui-nav-left, 130px); z-index: 6;
+  display: flex; flex-direction: row; align-items: center; gap: 5px; width: auto; height: auto; max-height: none; padding: 0; margin: 0;
+}
+/* the row holds only the viewed scene, the active scene (when different) and the open/close arrow */
+body.kmui #scene-navigation > :is(#scene-navigation-viewed, #scene-navigation-active) { display: flex; flex-direction: row; gap: 4px; margin: 0; padding: 0; list-style: none; position: static; }
+body.kmui #scene-navigation > #scene-navigation-active:empty { display: none; }
+body.kmui #scene-navigation-viewed > li.scene { position: relative; max-width: 300px; }
+body.kmui #scene-navigation-viewed > li.scene :is(.scene-name, .ellipsis) { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.kmui #scene-navigation-viewed > li.scene::before { content: ""; width: 9px; height: 9px; flex: none; transform: rotate(45deg); }
+body.kmui #scene-navigation-viewed > li.scene .icons { gap: 4px; }
+body.kmui #scene-navigation-active > li.scene {
+  height: calc(var(--kmui-btn) - 6px); display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; cursor: pointer; max-width: 220px;
+}
+body.kmui #scene-navigation-active > li.scene :is(.scene-name, .ellipsis) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.kmui #scene-navigation .scene-players { display: inline-flex; gap: 2px; margin: 0; padding: 0; }
+/* Foundry hangs the player badges below the scene button (absolute, bottom-left), where they land on the logo: keep them inside the button */
+body.kmui #scene-navigation-viewed > li.scene .scene-players { position: static !important; flex: none; align-self: center; margin-left: 6px; }
+/* the user's colour can be anything: dark ink on a light mix of it always reads (≥ 4.5:1), the ring keeps the colour */
+body.kmui #scene-navigation .scene-player { width: 16px; height: 16px; text-align: center; box-sizing: border-box; }
+body.kmui #scene-navigation > a.ui-control {
+  width: calc(var(--kmui-btn) - 8px); height: calc(var(--kmui-btn) - 8px); display: grid; place-items: center; position: static; margin: 0;
+}
+body.kmui #scene-navigation-expand { order: 5; }
+body.kmui #scene-navigation.expanded #scene-navigation-expand i { transform: rotate(180deg); }
+/* the other scenes: a parchment panel UNDER the scene button (Foundry v14 keeps the list in the row;
+   Monk's Scene Navigation wraps it in .inactive-container). Long names end in "…", the full name is the tooltip.
+   Where it sits and when it shows: see "scene list" in the forced rules below. */
+body.kmui #scene-navigation :is(#scene-navigation-inactive, .inactive-container) {
+  z-index: 7; box-sizing: border-box; width: 320px; max-width: calc(100vw - 40px); max-height: 60vh; overflow-x: hidden; overflow-y: auto;
+  margin: 0; padding: 6px; flex-direction: column; gap: 2px; list-style: none;
+}
+body.kmui #scene-navigation .inactive-container > #scene-navigation-inactive { padding: 0; }
+body.kmui #scene-navigation :is(#scene-navigation-inactive, .inactive-container) li.scene {
+  display: flex; align-items: center; gap: 8px; min-height: 30px; width: auto; max-width: none; height: auto; padding: 4px 9px; margin: 0; box-sizing: border-box; cursor: pointer; position: relative;
+}
+body.kmui #scene-navigation :is(#scene-navigation-inactive, .inactive-container) li.scene :is(.scene-name, .ellipsis) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.kmui #scene-navigation :is(#scene-navigation-inactive, .inactive-container) li.scene .icons { flex: none; gap: 4px; }
+body.kmui #scene-navigation :is(#scene-navigation-inactive, .inactive-container) li.scene .scene-players { position: static; }
+body.kmui #scene-navigation :is(#scene-navigation-inactive, .inactive-container) :is(ul, ol):not(.scene-players) { margin: 0 0 0 14px; padding: 0; }
+
+/* ------------------------------------------------------------------ players → dropdown
+   Foundry's own players list (with Break Time and the latency / fps line)
+   shown as a dropdown under the players button. */
+body.kmui #players {
+  position: fixed; top: calc(var(--kmui-bar-h) + 4px); left: var(--kmui-players-menu-left, 300px); bottom: auto; z-index: 80;
+  width: max-content; min-width: 210px; max-width: 340px; padding: 6px; margin: 0;
+}
+body.kmui #players .players-list { margin: 0; padding: 0; gap: 1px; }
+body.kmui #players li.player { padding: 4px 8px; align-items: center; }
+body.kmui #players-inactive li.player { opacity: .6; }
+body.kmui #players #players-inactive { padding-bottom: 4px; margin-bottom: 4px; }
+body.kmui #players .breaktime-button { margin: 6px 2px 2px; padding: 5px 9px; cursor: pointer; text-align: center; }
+body.kmui #players #performance-stats { margin-top: 6px; padding: 5px 6px 0; gap: 10px; align-items: center; }
+
+/* ------------------------------------------------------------------ scene controls */
+/* the tools start 7px under the logo's real bottom edge (set by the script), or under the top bar without a logo */
+body.kmui #ui-left-column-1 { padding-top: calc(var(--kmui-logo-bottom, calc(var(--kmui-logo-h) + 5px)) + 7px); }
+/* the two columns plus our wider gap are wider than the box Foundry gives the controls, and the columns clip
+   (they scroll when long): let the box grow, and give each column room for the buttons' borders and shadows */
+body.kmui #scene-controls { gap: 6px; width: auto !important; max-width: none !important; overflow: visible !important; }
+body.kmui #scene-controls menu { gap: 5px; padding: 4px !important; margin: -4px !important; }
+body.kmui #scene-controls li { width: var(--kmui-btn); height: var(--kmui-btn); }
+body.kmui #scene-controls button.ui-control,
+body.kmui #hotbar .hotbar-controls button.ui-control,
+body.kmui #hotbar-page-controls button {
+  min-height: 0; padding: 0; margin: 0; display: grid; place-items: center; box-sizing: border-box;
+}
+body.kmui #scene-controls button.ui-control { width: var(--kmui-btn); height: var(--kmui-btn); }
+body.kmui #scene-controls button.ui-control img { width: 62%; height: 62%; }
+
+/* ------------------------------------------------------------------ macro bar */
+body.kmui #ui-bottom { padding-bottom: 4px; }
+body.kmui #hotbar { gap: 6px; align-items: center; height: auto; translate: var(--kmui-hb-shift, 0px) 0; }
+body.kmui #action-bar { gap: 4px; }
+body.kmui #action-bar .slot {
+  width: var(--kmui-slot); height: var(--kmui-slot); flex: 0 0 var(--kmui-slot); box-sizing: border-box;
+}
+body.kmui #hotbar .hotbar-controls { gap: 4px; }
+body.kmui #hotbar .hotbar-controls button.ui-control { width: calc(var(--kmui-slot) / 2 - 2px); height: calc(var(--kmui-slot) / 2 - 2px); }
+body.kmui #hotbar-page-controls button { width: 20px; height: 14px; }
+body.kmui #hotbar-page-controls { align-items: center; gap: 0; justify-content: center; }
+
+/* ------------------------------------------------------------------ sidebar: ribbons + see-through content */
+body.kmui #sidebar-tabs {
+  position: fixed; top: var(--kmui-calbar-h); right: 16px; width: var(--kmui-sb-w); height: auto; z-index: 20;
+  padding: 0; margin: 0;
+}
+body.kmui #sidebar-tabs > menu { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 1px; width: 100%; height: auto; margin: 0; padding: 0; }
+/* ribbons share the chat width, so hiding tabs makes the rest wider (up to 46px);
+   the icon grows with the ribbon (container query units). */
+body.kmui #sidebar-tabs > menu > li { flex: 1 1 0; min-width: 0; max-width: 46px; height: auto; display: flex; justify-content: center; container-type: inline-size; }
+body.kmui #sidebar-tabs > menu > li > :is(button, a) {
+  width: 100%; height: var(--kmui-ribbon-h); min-height: 0; margin: 0; padding: 0 0 12px; box-sizing: border-box; position: relative;
+  display: flex; align-items: flex-end; justify-content: center; cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); transition: height .15s;
+}
+body.kmui #sidebar-tabs > menu > li > :is(button, a)::after { content: ""; position: absolute; inset: 0 3px 6px; pointer-events: none; }
+body.kmui #sidebar-tabs > menu > li > :is(button, a):hover { height: calc(var(--kmui-ribbon-h) + 6px); }
+body.kmui #sidebar-tabs > menu > li > :is(button, a):is(.active, [aria-pressed="true"], [aria-selected="true"]) {
+  height: var(--kmui-ribbon-on);
+}
+body.kmui #sidebar-tabs .notification-pip { position: absolute; top: 4px; right: 3px; width: 7px; height: 7px; }
+body.kmui #sidebar-content {
+  --kmui-sb-top: calc(var(--kmui-calbar-h) + var(--kmui-ribbon-on) + 10px);
+  width: var(--kmui-sb-w); margin: var(--kmui-sb-top) 16px 0 0; padding: 0; box-sizing: border-box;
+  height: calc(100vh - var(--kmui-sb-top) - var(--kmui-edge) - 8px); max-height: calc(100vh - var(--kmui-sb-top) - var(--kmui-edge) - 8px); overflow: hidden;
+}
+body.kmui #sidebar-content > .sidebar-tab { padding: 0; min-height: 0; max-height: 100%; }
+body.kmui #sidebar-content > .sidebar-tab > :is(.directory-list, .combat-tracker, .chat-scroll, .placeable-tab, .directory-wrapper) { min-height: 0; overflow-y: auto; }
+body.kmui #sidebar-content > .sidebar-tab:is(#settings, #dice-so-nice) { overflow-y: auto; }
+
+/* directories: search panel, wooden folders, parchment rows */
+body.kmui .sidebar-tab.directory > .directory-header {
+  padding: 8px; margin: 0 0 6px; gap: 6px;
+}
+body.kmui .sidebar-tab.directory > .directory-header button { padding: 3px 8px; min-height: 28px; }
+body.kmui .sidebar-tab.directory > .directory-header button.inline-control { min-height: 0; }
+body.kmui .sidebar-tab.directory > .directory-header search { padding: 0 4px; align-items: center; }
+body.kmui .directory .directory-list { padding: 0 2px; }
+body.kmui .directory .directory-item.entry {
+  margin: 0 0 4px; min-height: 40px; align-items: center;
+}
+body.kmui .directory .directory-item.entry img.thumbnail { object-fit: cover; }
+body.kmui .directory .directory-item.folder { margin: 0 0 4px; }
+body.kmui .directory .directory-item.folder > .folder-header {
+  width: 100%; box-sizing: border-box; padding: 0 10px; gap: 8px; display: flex; min-height: 32px; align-items: center;
+}
+body.kmui .directory .directory-item.folder > .subdirectory { margin: 4px 0 0 12px; }
+
+/* chat: cards over the scene */
+body.kmui :is(#chat, #chat-notifications) .chat-message { margin: 0 0 8px; position: relative; }
+body.kmui :is(#chat .chat-form, #chat-notifications) .dice-tray { margin-top: 6px; padding: 3px; }
+/* every chat card keeps Foundry's own small delete button (rule: never hide Foundry's own controls on a card).
+   Foundry only draws it for users allowed to delete the message, so showing it is always safe. */
+body.kmui .chat-message .message-header { overflow: visible; }
+body.kmui .chat-message .message-header .message-metadata { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; overflow: visible; }
+body.kmui .chat-message .message-header :is(.message-delete, [data-action="deleteMessage"]) {
+  display: inline-flex !important; align-items: center; justify-content: center; visibility: visible !important; opacity: 1 !important;
+  pointer-events: auto !important; position: static !important; width: auto !important; height: auto !important; min-width: 14px; min-height: 14px; padding: 0 1px; cursor: pointer;
+}
+/* Carousel Combat Tracker: hang under the top bar instead of covering the title */
+/* the Carousel hangs under the title only in its docked position; its floating positions are its own */
+body.kmui.kmui-ctd-docked #combat-dock { margin-top: calc(var(--kmui-rail-bottom, var(--kmui-bar-h)) + 6px); }
+
+/* ------------------------------------------------------------------ journals: the window, page list and page area
+   (setting "Journal style": Themed and Frame only; Off leaves journals to Foundry and the system)
+   Foundry paints the journal window dark (cool-5) with light sidebar text, and the page
+   area with its own parchment image. All replaced by our paper, ink and headings. */
+body.kmui:not(.kmui-journal-off) .sheet.journal-entry > .window-content { padding: 0; }
+/* page list (left) */
+body.kmui:not(.kmui-journal-off) .sheet.journal-entry .journal-sidebar .toc .page-heading { min-height: 32px; }
+body.kmui:not(.kmui-journal-off) .sheet.journal-entry .journal-sidebar .action-buttons { padding: 6px; gap: 6px; }
+body.kmui:not(.kmui-journal-off) .sheet.journal-entry .journal-sidebar .action-buttons button { min-height: 28px; }
+body.kmui:not(.kmui-journal-off) .sheet.journal-entry .journal-sidebar .action-buttons button:disabled { opacity: .45; }
+body.kmui:not(.kmui-journal-off) .sheet.journal-entry .journal-sidebar .action-buttons button.icon { flex: 0 0 32px; padding: 0; }
+body.kmui:not(.kmui-journal-off) .sheet.journal-entry .journal-sidebar .action-buttons button.create { flex: 1 1 auto; }
+/* the text of a page, wherever it is shown (setting "Journal style": Themed only).
+   In the "layouts" cascade layer: it beats Foundry's own journal look but the game system's and other modules' styles
+   (later layers) and the journal author's own colours (inline) always win. Only the page sets a text colour;
+   paragraphs, cells and lists inherit, so a coloured box keeps its own text colour. scripts/readable.js then checks
+   every text against what is really behind it and fixes anything below 4.5:1. */
+@layer layouts {
+  body.kmui.kmui-journal-themed .journal-entry-page :is(h1, h2, h3, h4, h5, h6) { position: relative; }
+  body.kmui.kmui-journal-themed .journal-entry-page h1 { text-align: center;
+    margin: 6px 0 18px; padding: 0 0 12px;
+  }
+  body.kmui.kmui-journal-themed .journal-entry-page h1::after {
+    content: ""; position: absolute; left: 50%; bottom: -4px; width: 9px; height: 9px; transform: translateX(-50%) rotate(45deg);
+  }
+  body.kmui.kmui-journal-themed .journal-entry-page h2 {
+    margin: 18px 0 10px; padding: 0 0 4px 18px;
+  }
+  body.kmui.kmui-journal-themed .journal-entry-page h2::before {
+    content: ""; position: absolute; left: 2px; top: .5em; width: 7px; height: 7px; transform: rotate(45deg);
+  }
+  body.kmui.kmui-journal-themed .journal-entry-page h3 { margin: 14px 0 6px; }
+  body.kmui.kmui-journal-themed .journal-entry-page h4 { margin: 12px 0 4px; }
+  body.kmui.kmui-journal-themed .journal-entry-page hr { height: 14px; margin: 16px 0; position: relative; }
+  body.kmui.kmui-journal-themed .journal-entry-page hr::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; transform: translate(-50%, -50%) rotate(45deg);
+  }
+  body.kmui.kmui-journal-themed .journal-entry-page blockquote { position: relative;
+    margin: 10px 0; padding: 8px 14px;
+  }
+  body.kmui.kmui-journal-themed .journal-entry-page table { margin: 10px 0; }
+  body.kmui.kmui-journal-themed .journal-entry-page table th { text-align: left; padding: 5px 8px; }
+  body.kmui.kmui-journal-themed .journal-entry-page table td { padding: 5px 8px; }
+  body.kmui.kmui-journal-themed .journal-entry-page a.content-link,
+  body.kmui.kmui-journal-themed .journal-entry-page a.inline-roll { padding: 0 4px; }
+  body.kmui.kmui-journal-themed .journal-entry-page section.secret { padding: 4px 10px; position: relative; }
+
+}
+
+/* every directory row gets parchment (playlists, sounds, compendia, anything a module adds) */
+body.kmui .directory .directory-list .directory-item:not(.folder) { margin: 0 0 4px; }
+
+/* playlists */
+body.kmui .playlists-sidebar :is(.global-control, .currently-playing) { margin: 0 0 6px; padding: 4px 8px; }
+body.kmui .playlists-sidebar .directory-item.playlist { padding: 0; overflow: hidden; }
+body.kmui .playlists-sidebar .directory-item.playlist > .playlist-header { padding: 4px 8px; }
+body.kmui .playlists-sidebar .directory-item.playlist .subdirectory { margin: 0; padding: 2px 6px 6px 22px; }
+body.kmui .playlists-sidebar .directory-item.sound { margin: 0; }
+
+/* compendia: dark ink on parchment, banner art faint behind it */
+body.kmui .compendium-sidebar .directory-item.compendium { position: relative; overflow: hidden; min-height: 44px; isolation: isolate; }
+/* the pack's banner (an <img> or an inline background) stays faint behind a parchment veil */
+body.kmui .compendium-sidebar .directory-item.compendium::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+body.kmui .compendium-sidebar .directory-item.compendium :is(.compendium-banner, img.banner, img) { opacity: .16; z-index: -2; }
+
+/* Combat Tracker tab: floating header + parchment combatant cards */
+body.kmui #combat > .combat-tracker-header,
+body.kmui #combat > nav.combat-controls,
+body.kmui #placeables > nav.tabs,
+body.kmui #placeables search,
+body.kmui #settings > section,
+body.kmui #dice-so-nice > section,
+body.kmui #dice-so-nice > footer { padding: 6px 8px; margin: 0 0 6px; }
+body.kmui #combat .combat-tracker { padding: 0 2px; gap: 0; }
+body.kmui #combat .combat-tracker .combatant { margin: 0 0 5px; padding: 4px 8px; align-items: center; }
+body.kmui #combat .combat-tracker .combatant.defeated { opacity: .55; }
+body.kmui #combat .combat-tracker .combatant img.token-image { object-fit: cover; }
+body.kmui #combat .combat-tracker .combatant :is(.token-initiative, .initiative) :is(span, input, button) {
+  min-width: 30px; text-align: center;
+}
+
+/* Placeables tab */
+body.kmui #placeables .placeable-entry { margin: 0 0 4px; padding: 4px 8px; }
+
+/* Settings and Dice So Nice: parchment buttons and fields on the glass panels */
+body.kmui #settings > section button,
+body.kmui #dice-so-nice > :is(section, footer) button { min-height: 30px; margin: 2px 0; }
+
+/* chat tab: log and input share one column, the log stops above the input and never spills */
+body.kmui #chat { height: 100%; }
+body.kmui #chat.active { display: flex; flex-direction: column; }
+body.kmui #chat .chat-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+body.kmui #chat .chat-scroll::-webkit-scrollbar { display: none; }
+body.kmui #chat .chat-log { padding: 0; margin: 0; }
+
+/* ---------------- the rail the Carousel / Party HUD hang from */
+body.kmui #kmui-rail {
+  position: fixed; z-index: 4; pointer-events: none !important;
+}
+body.kmui #kmui-rail[hidden] { display: none; }
+/* two small gold hangers under the rail */
+body.kmui #kmui-rail::before, body.kmui #kmui-rail::after {
+  content: ""; position: absolute; top: 100%; width: 4px; height: 9px;
+}
+body.kmui #kmui-rail::before { left: 18px; }
+body.kmui #kmui-rail::after { right: 18px; }
+
+/* ------------------------------------------------------------------ hidden tabs window */
+body.kmui .kmui-tabs-config .window-content { gap: 8px; }
+body.kmui .kmui-tabs-config .hint { margin: 0; }
+body.kmui .kmui-tabs-config table.kmui-tc { width: 100%; margin: 0; }
+body.kmui .kmui-tabs-config table.kmui-tc th { text-align: center; padding: 4px 6px; }
+body.kmui .kmui-tabs-config table.kmui-tc th:first-child { text-align: left; }
+body.kmui .kmui-tabs-config table.kmui-tc td { padding: 3px 6px; text-align: center; }
+body.kmui .kmui-tabs-config table.kmui-tc td.kmui-tc-name { text-align: left; }
+body.kmui .kmui-tabs-config table.kmui-tc td.kmui-tc-name i { margin-right: 4px; }
+body.kmui .kmui-tabs-config table.kmui-tc input[type=checkbox]:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ====================================================================
+   Forced rules (one block). In this early cascade layer, !important beats other modules'
+   !important rules, the Custom CSS module and inline styles that are not themselves !important.
+   Used only where another module (or Foundry) would otherwise move or repaint something.
+   ==================================================================== */
+@layer variables {
+  /* our own pieces */
+  body.kmui #kmui-chrome > :is(#kmui-players-btn) { pointer-events: auto !important; }
+
+  /* Foundry fades its interface when the pointer is away: keep the frame's buttons solid */
+  body.kmui :is(#scene-controls, #hotbar, #scene-navigation, #sidebar-tabs, #players).faded-ui { opacity: 1 !important; }
+
+  /* players list lives in the dropdown */
+  body.kmui #players { display: none !important; }
+  body.kmui.kmui-players-open #players { display: flex !important; flex-direction: column !important; }
+
+  /* DFreds Effects Panel: to the left of the chat column, not on top of the ribbons */
+  body.kmui #effects-panel { inset: calc(var(--kmui-calbar-h) + var(--kmui-ribbon-on) + 12px) calc(var(--kmui-sb-w) + 34px) auto auto !important; }
+  /* Party HUD docked in the sidebar tabs: a zero-width, full-height anchor just left of the chat
+     column (as in Foundry's own layout); the portraits hang to its left */
+  body.kmui #sidebar-tabs > #party-monitor-dock {
+    position: fixed !important; left: auto !important; transform: none !important; width: 0 !important; height: auto !important;
+    top: calc(var(--kmui-calbar-h) + var(--kmui-ribbon-on) + 10px) !important; bottom: calc(var(--kmui-edge) + 8px) !important;
+    right: calc(var(--kmui-sb-w) + 26px) !important;
+  }
+  body.kmui #sidebar:has(#sidebar-content:not(.expanded)) #party-monitor-dock,
+  body.kmui #sidebar.collapsed #party-monitor-dock { right: calc(var(--kmui-edge) + 14px) !important; }
+
+  /* ---- sidebar collapse: hide the content when Foundry collapses it */
+  body.kmui #sidebar-content:not(.expanded), body.kmui #sidebar.collapsed #sidebar-content { display: none !important; }
+
+  /* ---- chat input under the log, same width, no overlap */
+  body.kmui #chat .chat-form { flex: 0 0 auto !important; position: relative !important; margin: 8px 0 0 !important; padding: 0 !important; width: 100% !important; box-sizing: border-box !important; inset: auto !important; transform: none !important; }
+  body.kmui #chat .chat-form > :not(.jump-to-bottom) { position: relative !important; inset: auto !important; margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important; }
+  body.kmui #chat .chat-form #chat-controls { display: flex !important; justify-content: space-between !important; align-items: center !important; margin-bottom: 6px !important; height: auto !important; }
+  body.kmui #chat .chat-form #chat-controls :is(.split-button, #message-modes, .control-buttons) { position: static !important; width: auto !important; flex-direction: row !important; height: auto !important; }
+  body.kmui #chat .chat-form .jump-to-bottom { position: absolute !important; top: -40px !important; right: 6px !important; }
+
+
+  /* ================ neighbours: Simple Timekeeping, Carousel, Boss Bar (they set inline positions and colours) */
+  /* ---------------- Simple Timekeeping: plaque in the calendar bar, drawer opened by our cog button
+     Its parts are flattened (display: contents) into one grid:
+       plaque  : time | weather symbol | cog / date
+       drawer  : controls-left | controls-right / moon | weather / events / badges */
+  body.kmui #simple-timekeeping.kmui-cal {
+    position: fixed !important; top: 0 !important; right: 16px !important; left: auto !important; bottom: auto !important;
+    width: var(--kmui-sb-w) !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 0 !important; transform: none !important; z-index: 31 !important;
+    opacity: 1 !important; overflow: visible !important; pointer-events: auto !important;
+    display: grid !important; grid-template-columns: 1fr 1fr 34px 26px !important; grid-template-rows: 31px calc(var(--kmui-calbar-h) - 31px) !important;
+    column-gap: 0 !important; row-gap: 0 !important; align-items: center !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal :is(.content, nav.controls, .inner-nav-wrapper) { display: contents !important; }
+  /* (two rules: :is() takes the specificity of its strongest selector, and the hover rules below must win) */
+  body.kmui #simple-timekeeping.kmui-cal :is(.controls-left, .controls-right, .custom-badge) { display: none !important; }
+  body.kmui #simple-timekeeping.kmui-cal :is(#moon-phase, #weather, #events) { display: none !important; }
+  /* plaque */
+  body.kmui #simple-timekeeping.kmui-cal #date-time-text {
+    grid-area: 1 / 1 / 2 / 3 !important; align-self: end !important; margin: 0 0 0 14px !important; padding: 0 !important; cursor: pointer !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; width: auto !important; height: auto !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal #full-date {
+    grid-area: 2 / 1 / 3 / 3 !important; align-self: start !important; margin: 2px 0 0 14px !important; padding: 0 !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; width: auto !important; height: auto !important;
+  }
+  /* weather symbol (the app only gives text: the script picks a symbol from it) */
+  body.kmui #simple-timekeeping.kmui-cal::after,
+  body.kmui #simple-timekeeping.kmui-cal #weather::before {
+    content: "\f6c4" !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal::after {
+    grid-area: 1 / 3 / 3 / 4 !important; justify-self: start !important; align-self: center !important; margin-top: -4px !important; pointer-events: none !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="sun"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="sun"] #weather::before { content: "\f185" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="cloud"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="cloud"] #weather::before { content: "\f0c2" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="rain"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="rain"] #weather::before { content: "\f73d" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="storm"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="storm"] #weather::before { content: "\f76c" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="snow"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="snow"] #weather::before { content: "\f2dc" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="fog"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="fog"] #weather::before { content: "\f75f" !important; }
+  body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="wind"]::after, body.kmui #simple-timekeeping.kmui-cal[data-kmui-weather="wind"] #weather::before { content: "\f72e" !important; }
+  /* drawer: opened and closed with the cog (a click on the plaque stays the calendar's own pause) */
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal {
+    grid-template-rows: 31px calc(var(--kmui-calbar-h) - 31px) auto auto auto auto 10px !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal::before {
+    content: "" !important; display: none !important; grid-area: 3 / 1 / 8 / 5 !important; z-index: -1 !important; align-self: stretch !important;
+  }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal::before { display: block !important; }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal :is(.controls-left, .controls-right) {
+    display: flex !important; flex-wrap: nowrap !important; gap: 3px !important; align-items: center !important;
+    grid-row: 3 !important; margin: 10px 0 0 !important; padding: 0 !important;
+    width: auto !important; height: auto !important; position: static !important; opacity: 1 !important;
+  }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal .controls-left { grid-column: 1 !important; justify-content: flex-start !important; margin-left: 10px !important; }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal .controls-right { grid-column: 2 / 5 !important; justify-content: flex-end !important; margin-right: 10px !important; }
+  body.kmui #simple-timekeeping.kmui-cal :is(.controls-left, .controls-right) > button.ui-control,
+  body.kmui #simple-timekeeping.kmui-cal #events nav > button.ui-control {
+    width: 25px !important; height: 27px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; flex: 0 0 25px !important;
+    display: grid !important; place-items: center !important; opacity: 1 !important;
+  }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal :is(#moon-phase, #weather) {
+    display: flex !important; align-items: center !important; gap: 6px !important; grid-row: 4 !important; margin: 8px 0 0 !important;
+    height: 28px !important; width: auto !important; min-width: 0 !important; padding: 0 10px !important; cursor: pointer !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal #moon-phase { grid-column: 1 !important; margin-left: 10px !important; margin-right: 3px !important; }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal #weather { grid-column: 2 / 5 !important; margin-left: 3px !important; margin-right: 10px !important; }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal #events:not(.collapsed) {
+    display: flex !important; flex-direction: column !important; gap: 6px !important; grid-area: 5 / 1 / 6 / 5 !important; margin: 8px 10px 0 !important;
+    padding: 8px 0 0 !important; max-height: 40vh !important; overflow: hidden !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal #events nav { display: flex !important; gap: 6px !important; align-items: center !important; }
+  body.kmui #simple-timekeeping.kmui-cal #events input[type="search"] {
+    flex: 1 !important; height: 27px !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal #events #events-list { margin: 0 !important; padding: 0 !important; overflow-y: auto !important; max-height: 30vh !important; }
+  body.kmui.kmui-cal-open #simple-timekeeping.kmui-cal .custom-badge:not(.hidden) {
+    display: block !important; grid-row: 6 !important; margin: 8px 10px 0 !important; height: 6px !important;
+  }
+  body.kmui #simple-timekeeping.kmui-cal .custom-badge[data-index="0"] { grid-column: 1 !important; }
+  body.kmui #simple-timekeeping.kmui-cal .custom-badge[data-index="1"] { grid-column: 2 !important; }
+  body.kmui #simple-timekeeping.kmui-cal .custom-badge[data-index="2"] { grid-column: 3 / 5 !important; }
+  /* our cog: opens / closes the drawer */
+  body.kmui #simple-timekeeping.kmui-cal > .kmui-cal-cog {
+    grid-area: 1 / 4 / 3 / 5 !important; justify-self: start !important; align-self: center !important; margin: -4px 0 0 !important; padding: 0 !important;
+    width: 22px !important; height: 22px !important; min-width: 0 !important; min-height: 0 !important; display: grid !important; place-items: center !important;
+    position: static !important; cursor: pointer !important; pointer-events: auto !important; flex: none !important;
+  }
+  /* players: the app's time buttons are the GM's */
+  body.kmui:not(.kmui-gm) #simple-timekeeping.kmui-cal button[data-action]:not([data-action="toggle-events"], [data-action="open-calendar"]) { display: none !important; }
+  /* any other calendar module named in the setting: just pin it in the bar */
+  body.kmui .kmui-cal:not(#simple-timekeeping) {
+    position: fixed !important; top: 4px !important; right: 20px !important; left: auto !important; bottom: auto !important; transform: none !important;
+    max-width: calc(var(--kmui-sb-w) - 8px) !important; z-index: 31 !important; opacity: 1 !important; margin: 0 !important;
+  }
+  /* button panels: as tall as a portrait, level with the portraits' top and bottom */
+  body.kmui #combat-dock .combat-dock { align-items: flex-start !important; }
+  body.kmui #combat-dock .combat-dock .buttons-container {
+    padding: 6px 4px !important; margin: 0 2px !important; gap: 2px !important; align-self: flex-start !important; justify-content: space-between !important;
+    height: calc(var(--combatant-portrait-size, 100px) * var(--combatant-portrait-aspect, 1.5)) !important; box-sizing: border-box !important;
+  }
+  body.kmui #combat-dock .combat-dock .buttons-container > button.ui-control {
+    width: 30px !important; height: auto !important; flex: 1 1 0 !important; max-height: 27px !important; min-height: 16px !important; margin: 0 !important; padding: 0 !important;
+  }
+
+  /* ---------------- Boss Bar: no window frame, pinned above the macro bar */
+  body.kmui #boss-bar.application {
+    position: fixed !important; top: auto !important; bottom: var(--kmui-hotbar-space, 110px) !important; left: 50% !important; transform: translateX(-50%) !important;
+    max-width: min(900px, calc(100vw - 2 * var(--kmui-sb-w) - 80px)) !important; height: auto !important;
+  }
+  body.kmui #boss-bar.application > .window-content { overflow: visible !important; }
+  body.kmui #boss-bar .bar-list-item .bar-name {
+    /* it floats over the map: a glass backing keeps it readable on any scene */
+    display: inline-block !important; padding: 1px 10px !important; margin-bottom: 3px !important;
+  }
+  body.kmui #boss-bar .boss-bar-container.classic { overflow: hidden !important; }
+
+  /* ---------------- Party HUD (Party Monitor Dock): a row of see-through cards under the title rail */
+  body.kmui #party-monitor-dock {
+    position: fixed !important; top: var(--kmui-pm-top, calc(var(--kmui-rail-bottom, 58px) + 6px)) !important; left: 50% !important; right: auto !important; bottom: auto !important;
+    transform: translateX(calc(-50% + var(--kmui-pm-shift, 0px))) !important; width: auto !important; height: auto !important; max-width: calc(100vw - 2 * var(--kmui-sb-w) - 80px) !important;
+    margin: 0 !important; padding: 0 !important; z-index: 31 !important; opacity: 1 !important; pointer-events: none !important; transition: none !important;
+  }
+  /* the Carousel takes the same place in combat */
+  /* … unless its own "Hide in Combat" option is off: then it moves under the Carousel (frame.js) */
+  body.kmui.ctd-dock-visible:not(.kmui-pm-keep-in-combat) #party-monitor-dock { display: none !important; }
+  body.kmui #party-monitor-dock > .party-monitor-dock {
+    display: flex !important; flex-direction: row !important; width: auto !important; height: auto !important; position: static !important;
+    transform: none !important; margin: 0 !important; padding: 0 !important;
+  }
+  body.kmui #party-monitor-dock :is(.corner, .border-background) { display: none !important; }
+  body.kmui #party-monitor-dock #party-container {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 10px !important; align-items: flex-start !important;
+    width: auto !important; height: auto !important; position: static !important; transform: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important;
+  }
+  body.kmui #party-monitor-dock .party-member-actors {
+    display: flex !important; flex-direction: row !important; gap: 10px !important; width: auto !important; height: auto !important; position: static !important; margin: 0 !important; padding: 0 !important; transform: none !important;
+  }
+  body.kmui #party-monitor-dock .party-member-wrapper {
+    position: relative !important; width: auto !important; height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; margin: 0 !important; padding: 6px 6px 7px !important;
+    display: flex !important; flex-direction: column !important; transform: none !important; pointer-events: auto !important;
+  }
+  body.kmui #party-monitor-dock .party-member {
+    /* the module's own size (its −/+ buttons and Portrait Size setting) and Portrait Aspect Ratio */
+    position: relative !important; width: var(--pmd-portrait-width, 70px) !important; height: calc(var(--pmd-portrait-width, 70px) * var(--pmd-portrait-aspect, 1.5)) !important;
+    min-height: 0 !important; flex: 0 0 auto !important; margin: 0 !important; padding: 0 !important; transform: none !important; overflow: visible !important; isolation: isolate !important;
+  }
+  /* its own value texts and effect icons stay, inside the portrait */
+  body.kmui #party-monitor-dock .party-member > :is(.overlay-ui-container, .bottom-ui-container) { overflow: hidden !important; }
+  /* our additions */
+  body.kmui #party-monitor-dock .kmui-pm { display: block !important; text-align: center !important; width: var(--pmd-portrait-width, 70px) !important; box-sizing: border-box !important; }
+  /* the module's Portrait Background, behind the portrait (party.js hands it over from the card) */
+  body.kmui #party-monitor-dock .party-member::before { content: "" !important; position: absolute !important; inset: 0 !important; z-index: -1 !important; pointer-events: none !important; }
+  body.kmui #party-monitor-dock .kmui-pm-name { margin: 6px 0 2px !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  }
+  body.kmui #party-monitor-dock .kmui-pm-bar { height: 7px !important; margin: 3px 2px 0 !important; overflow: hidden !important; }
+  body.kmui #party-monitor-dock .kmui-pm-bar[hidden] { display: none !important; }
+  body.kmui #party-monitor-dock .kmui-pm-bar > i { display: block !important; height: 100% !important; transition: width .4s !important; }  /* width: set inline by the script */
+  body.kmui #party-monitor-dock .kmui-pm-nums { display: flex !important; justify-content: space-between !important; gap: 4px !important; margin: 3px 3px 0 !important; }
+  body.kmui #party-monitor-dock .kmui-pm-nums > span { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  body.kmui #party-monitor-dock .kmui-pm-nums > span[hidden] { display: none !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badges { display: block !important; position: absolute !important; inset: auto -7px -9px -7px !important; height: 28px !important; pointer-events: none !important; z-index: 2 !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge {
+    position: absolute !important; bottom: 0 !important; min-width: 28px !important; height: 28px !important; padding: 0 3px !important; box-sizing: border-box !important; display: grid !important; place-items: center !important; pointer-events: auto !important;
+  }
+  body.kmui #party-monitor-dock .kmui-pm-badge[hidden] { display: none !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge > i { position: absolute !important; top: -12px !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge.kmui-pm-b1 { left: 0 !important; }
+  body.kmui #party-monitor-dock .kmui-pm-badge.kmui-pm-b2 { right: 0 !important; }
+
+  /* ---------------- Party HUD size buttons: − left of the cards, + right of them, level with the portraits */
+  body.kmui #party-monitor-dock .kmui-pm-ctlbox { position: static !important; transform: none !important; }
+  body.kmui #party-monitor-dock :is(.kmui-pm-minus, .kmui-pm-plus) {
+    position: absolute !important; top: 44px !important; bottom: auto !important; margin: 0 !important; transform: none !important;
+    width: 26px !important; height: 26px !important; display: grid !important; place-items: center !important; pointer-events: auto !important;
+  }
+  body.kmui #party-monitor-dock .kmui-pm-minus { left: -34px !important; right: auto !important; }
+  body.kmui #party-monitor-dock .kmui-pm-plus { right: -34px !important; left: auto !important; }
+
+  /* ---------------- scene list: open only while Foundry says so.
+     v14 marks the open list with .expanded on #scene-navigation. Forced, because Foundry's own id rules and Monk's
+     Scene Navigation (position:absolute, white veil) otherwise move or hide it. */
+  body.kmui #scene-navigation:not(.expanded) :is(#scene-navigation-inactive, .inactive-container) { display: none !important; }
+  body.kmui #scene-navigation.expanded :is(#scene-navigation-inactive, .inactive-container) { display: flex !important; position: absolute !important; top: calc(var(--kmui-btn) + 8px) !important; left: 0 !important; right: auto !important; bottom: auto !important; transform: none !important; height: auto !important; }
+  body.kmui #scene-navigation.expanded .inactive-container > #scene-navigation-inactive {
+    position: static !important; inset: auto !important; transform: none !important; width: auto !important; height: auto !important; max-height: none !important; display: flex !important; flex-direction: column !important;
+  }
+}
+/* ------------------------------------------------------------------ Party HUD settings window */
+body.kmui .kmui-party-config .window-content { gap: 8px; }
+body.kmui .kmui-party-config .hint { margin: 0; }
+body.kmui .kmui-party-config table.kmui-pc { width: 100%; margin: 0; }
+body.kmui .kmui-party-config table.kmui-pc th { text-align: left; padding: 4px 5px; }
+body.kmui .kmui-party-config table.kmui-pc td { padding: 3px 4px; vertical-align: middle; }
+body.kmui .kmui-party-config table.kmui-pc td.kmui-pc-slot { white-space: nowrap; }
+body.kmui .kmui-party-config table.kmui-pc input[type=text] { width: 100%; box-sizing: border-box; }
+body.kmui .kmui-party-config table.kmui-pc input[type=color] { width: 34px; height: 26px; padding: 0; }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(2) { width: 30%; }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(3) { width: 20%; }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(4) { width: 18%; }
+body.kmui .kmui-party-config table.kmui-pc th:nth-child(6) { width: 20%; }
+
+/* ------------------------------------------------------------------ chat cards: Foundry's own roll pieces
+   The card frame, header, sender and time are themed above. Inside the card only Foundry's own pieces
+   (roll formula, total, dice breakdown, flavour, whisper line, inline rolls) get the look, in the "layouts"
+   layer: whatever a game system or module draws in its cards wins over it. scripts/readable.js checks the text. */
+@layer layouts {
+  body.kmui .chat-message .dice-roll .dice-formula {
+    margin: 4px 0; padding: 3px 8px; text-align: center;
+  }
+  body.kmui .chat-message .dice-roll .dice-total {
+    margin: 4px 0 0; padding: 2px 8px; text-align: center;
+  }
+  body.kmui .chat-message a.inline-roll, body.kmui .chat-message a.content-link { padding: 0 4px; }
+}

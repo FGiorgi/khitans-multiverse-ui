@@ -134,6 +134,7 @@ export function createMock({ lang = "en", isGM = true, settings = {}, systemId =
     setProperty: (o, p, v) => { const ks = p.split("."); let x = o; ks.slice(0, -1).forEach(k => x = x[k] ??= {}); x[ks.at(-1)] = v; return true; },
     randomID: () => Math.random().toString(36).slice(2, 18), debounce: f => f, isEmpty: o => !o || !Object.keys(o).length,
     escapeHTML: s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), saveDataToFile: (data, type, name) => { files.push({ name, data }); }, sleep: async () => {},
+    getRoute: (path) => `/${String(path).replace(/^\/+/, "")}`,   // no route prefix in the stand-in
   }, "foundry.utils");
 
   const foundry = withStub({

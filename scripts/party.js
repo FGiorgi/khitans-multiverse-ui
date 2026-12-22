@@ -4,22 +4,15 @@
    What they show comes ONLY from the "Party HUD bars and badges" setting (paths relative to the
    actor's data). Bars left empty fall back to the actor's own token bars 1 and 2, which every
    system defines for itself. Nothing here knows any game system. */
-import { MOD, W, L, $, esc, setting, state, bus, AppV2, htmlRoot } from "./util.js";
+import { MOD, W, L, $, esc, setting, state, bus, AppV2, htmlRoot, contrast } from "./util.js";
 
 /* ------------------------------------------------------------------ the setting */
 const BAR = (color) => ({ path: "", max: "", label: "", color });
 const BADGE = (color, icon) => ({ path: "", label: "", color, icon });
 export const PARTY_DEFAULT = {
-  preset: "none",
   bars: [BAR("#c8384b"), BAR("#11968e")],
   badges: [BADGE("#5d636d", "fa-solid fa-shield-halved"), BADGE("#c9921d", "fa-solid fa-star")]
 };
-/* presets fill the form; the GM can still edit every field afterwards.
-   System presets are added only after checking that system's real data paths in a world dump. */
-export const PRESETS = {
-  none: PARTY_DEFAULT
-};
-
 const PATH_OK = /^[\w$-]+(\.[\w$-]+)*$/;
 const cleanPath = (p) => { const s = String(p ?? "").trim().replace(/^system\./, ""); return PATH_OK.test(s) ? s : ""; };
 const cleanColor = (c, d) => /^#[0-9a-f]{6}$/i.test(String(c ?? "").trim()) ? String(c).trim() : d;
@@ -27,7 +20,6 @@ const cleanIcon = (i, d) => { const s = String(i ?? "").trim(); return /^[\w -]+
 export function partyConfig() {
   const raw = setting("partyHud") ?? {};
   const out = foundry.utils.deepClone(PARTY_DEFAULT);
-  out.preset = typeof raw.preset === "string" && raw.preset in PRESETS ? raw.preset : "none";
   out.bars.forEach((b, i) => { const r = raw.bars?.[i] ?? {};
     b.path = cleanPath(r.path); b.max = cleanPath(r.max); b.label = String(r.label ?? "").slice(0, 40); b.color = cleanColor(r.color, b.color); });
   out.badges.forEach((b, i) => { const r = raw.badges?.[i] ?? {};
@@ -54,27 +46,38 @@ function tokenBar(actor, n) {
   const key = attr.split(".").filter(k => !/^(value|current)$/i.test(k)).pop() ?? attr;
   return { ...r, label: key.charAt(0).toUpperCase() + key.slice(1) };
 }
+/* dark or white text on a badge, whichever reads better on its colour */
 const inkFor = (hex) => {
-  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  const lum = .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
-  return (lum + .05) / .05 > 1.05 / (lum + .05) ? "#2b2118" : "#ffffff";
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return contrast(c, [0, 0, 0]) > contrast(c, [255, 255, 255]) ? "#2b2118" : "#ffffff";
 };
 
 /* ------------------------------------------------------------------ the dock */
-const pmWatch = new WeakSet();
+/* The Party HUD redraws itself (e.g. when sidebar buttons are clicked), sometimes putting a fresh dock back
+   in its own corner. A page-wide watcher reacts in the same instant, before the browser paints, so the HUD
+   never shows in its old place and its cards are dressed before they are seen. */
+let pmObserver = null;
 export function adoptPartyHud() {
   if (!state.on) return;
   const dock = $("#party-monitor-dock"), iface = $("#interface");
   if (!dock || !iface) return;
-  dock.classList.add("kmui-top");
   if (dock.parentElement !== iface) iface.append(dock);
   decoratePartyHud(dock);
-  if (!pmWatch.has(dock)) {
-    pmWatch.add(dock);
-    let t = null;
-    new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => W(() => decoratePartyHud(dock)), 30); })
-      .observe(dock, { childList: true, subtree: true });
-  }
+  watchPartyHud();
+}
+function watchPartyHud() {
+  if (pmObserver) return;
+  pmObserver = new MutationObserver((records) => {
+    if (!state.on) return;
+    const dock = document.getElementById("party-monitor-dock");
+    if (!dock) return;
+    const moved = dock.parentElement !== $("#interface");
+    if (!moved && !records.some(r => dock.contains(r.target))) return;
+    W(() => adoptPartyHud());
+    pmObserver.takeRecords(); /* our own changes to the cards need no second pass */
+    if (moved) bus.scheduleFrame?.();
+  });
+  pmObserver.observe(document.body, { childList: true, subtree: true });
 }
 /* its size buttons: − goes left of the cards, + goes right (by what the button says it does) */
 function placePartyButtons(dock) {
@@ -99,6 +102,10 @@ export function decoratePartyHud(dock = $("#party-monitor-dock")) {
     const actor = game.actors?.get(member.dataset.actorId);
     const wrap = member.closest(".party-member-wrapper") ?? member.parentElement;
     if (!actor || !wrap) return;
+    /* the module's "Portrait Background" option: it paints it on the card, the themes paint their own card,
+       so it is shown behind the portrait instead */
+    const bg = wrap.style.backgroundImage;
+    if (bg && member.style.getPropertyValue("--kmui-pm-portrait-bg") !== bg) member.style.setProperty("--kmui-pm-portrait-bg", bg);
     let box = wrap.querySelector(":scope > .kmui-pm");
     if (!box) {
       box = document.createElement("div"); box.className = "kmui-pm";
@@ -204,13 +211,12 @@ export class PartyConfig extends AppV2 {
     id: "kmui-party-config", tag: "form", classes: ["kmui-party-config"],
     window: { title: "KMUI.Party.Title", icon: "fa-solid fa-users", contentClasses: ["standard-form"] },
     position: { width: 640, height: "auto" },
-    actions: { preset: PartyConfig.onPreset },
+    actions: { reset: PartyConfig.onReset },
     form: { handler: PartyConfig.save, closeOnSubmit: true, submitOnChange: false }
   };
   #draft = null;   // form values while the window is open (never stored in this.state)
   async _renderHTML() {
     const c = this.#draft ?? partyConfig();
-    const opts = Object.keys(PRESETS).map(k => `<option value="${esc(k)}" ${k === c.preset ? "selected" : ""}>${esc(L(`Party.Preset.${k}`))}</option>`).join("");
     const t = (n, v, ph = "", list = "") => `<input type="text" name="${n}" value="${esc(v)}" placeholder="${esc(ph)}" spellcheck="false" autocomplete="off"${list ? ` list="${list}"` : ""}>`;
     const { bars: sb, values: sv } = pathSuggestions();
     const opts2 = (...maps) => maps.flatMap(m => [...m]).map(([p, v]) => `<option value="${esc(p)}">${esc(v)}</option>`).join("");
@@ -223,13 +229,11 @@ export class PartyConfig extends AppV2 {
       <td>${t(`badges.${i}.path`, b.path, L("Party.Off"), "kmui-pc-list-values")}</td><td></td>
       <td>${t(`badges.${i}.label`, b.label)}</td><td>${col(`badges.${i}.color`, b.color)}</td><td>${t(`badges.${i}.icon`, b.icon)}</td></tr>`).join("");
     return `${lists}<p class="hint">${esc(L("Party.Hint"))}</p>
-      <div class="kmui-pc-preset"><label for="kmui-pc-preset">${esc(L("Party.PresetLabel"))}</label>
-        <select id="kmui-pc-preset" name="preset">${opts}</select>
-        <button type="button" data-action="preset"><i class="fa-solid fa-wand-magic-sparkles" inert></i> ${esc(L("Party.Apply"))}</button></div>
       <table class="kmui-pc"><thead><tr><th></th><th>${esc(L("Party.Path"))}</th><th>${esc(L("Party.Max"))}</th><th>${esc(L("Party.Label"))}</th><th>${esc(L("Party.Color"))}</th><th>${esc(L("Party.Icon"))}</th></tr></thead>
       <tbody>${bars}${badges}</tbody></table>
       <p class="hint">${esc(L("Party.Example"))}</p>
-      <footer class="form-footer"><button type="submit" class="default"><i class="fa-solid fa-floppy-disk" inert></i> ${esc(L("Save"))}</button></footer>`;
+      <footer class="form-footer"><button type="button" data-action="reset" data-tooltip="${esc(L("Party.ResetHint"))}"><i class="fa-solid fa-rotate-left" inert></i> ${esc(L("Party.Reset"))}</button>
+        <button type="submit" class="default"><i class="fa-solid fa-floppy-disk" inert></i> ${esc(L("Save"))}</button></footer>`;
   }
   _replaceHTML(result, content) {
     content.innerHTML = result;
@@ -252,15 +256,13 @@ export class PartyConfig extends AppV2 {
   static readForm(form) {
     const v = (n) => form.querySelector(`[name="${n}"]`)?.value ?? "";
     const out = foundry.utils.deepClone(PARTY_DEFAULT);
-    out.preset = v("preset") || "none";
     out.bars.forEach((b, i) => Object.assign(b, { path: v(`bars.${i}.path`), max: v(`bars.${i}.max`), label: v(`bars.${i}.label`), color: v(`bars.${i}.color`) || b.color }));
     out.badges.forEach((b, i) => Object.assign(b, { path: v(`badges.${i}.path`), label: v(`badges.${i}.label`), color: v(`badges.${i}.color`) || b.color, icon: v(`badges.${i}.icon`) || b.icon }));
     return out;
   }
-  static async onPreset(event) {
-    const form = this.element?.querySelector?.("form") ?? this.element;
-    const key = form?.querySelector?.('[name="preset"]')?.value ?? "none";
-    this.#draft = { ...foundry.utils.deepClone(PRESETS[key] ?? PARTY_DEFAULT), preset: key };
+  /* empties every field again (nothing is saved until Save) */
+  static async onReset(event) {
+    this.#draft = foundry.utils.deepClone(PARTY_DEFAULT);
     await this.render();
   }
   static async save(event, form) {

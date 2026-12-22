@@ -1,58 +1,23 @@
-/* The wood frame, the top bar (logo, scene dropdown, players dropdown, title), the calendar bar and
+/* The frame, the top bar (logo, scene dropdown, players dropdown, title), the calendar bar and
    the rail the Carousel / Party HUD hang from. Purely visual: Foundry's own applications stay in charge. */
-import { W, L, $, visible, setting, state, bus } from "./util.js";
+import { W, L, $, visible, setting, state, bus, htmlRoot } from "./util.js";
 import { adoptPartyHud } from "./party.js";
+import { theme } from "./themes/index.js";
 
-/* ------------------------------------------------------------------ svg */
-const ORNAMENT = `
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="#1a0d06" stroke-width="8" opacity=".8">
-      <path d="M8 88 V30 Q8 8 30 8 H88"/><path d="M50 18 C32 14 18 24 21 40 C23 51 37 51 39 41 C40 33 33 30 29 35"/>
-      <path d="M30 8 C46 -1 60 18 80 9"/><path d="M8 30 C-1 46 18 60 9 80"/>
-    </g>
-    <g stroke="url(#kmui-gold)">
-      <path d="M8 88 V30 Q8 8 30 8 H88" stroke-width="4.5"/><path d="M50 18 C32 14 18 24 21 40 C23 51 37 51 39 41 C40 33 33 30 29 35" stroke-width="3.5"/>
-      <path d="M30 8 C46 -1 60 18 80 9" stroke-width="3"/><path d="M8 30 C-1 46 18 60 9 80" stroke-width="3"/>
-    </g>
-    <g fill="url(#kmui-gold)" stroke="#1a0d06" stroke-width="1.2">
-      <path d="M58 6 q7 -7 13 -2 q-6 7 -13 2z"/><path d="M6 58 q-7 7 -2 13 q7 -6 2 -13z"/><circle cx="8" cy="8" r="6"/>
-    </g>
-    <circle cx="8" cy="8" r="2.6" fill="#41f9f1"/>
-  </g>`;
-
+/* ------------------------------------------------------------------ svg
+   The frame's shape is built here from where things really are (shared by every theme);
+   how it is painted (filter #kmui-fx) and the corner ornament come from the theme.
+   Optional theme extra: frame.decor(geo), SVG rebuilt with the frame from where things are. */
 function frameSVG() {
+  const t = theme.current.frame;
   return `<svg id="kmui-frame" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <filter id="kmui-fx" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="blur"/>
-      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 24 -11" result="shape"/>
-      <feFlood flood-color="#7a4e2d" result="base"/>
-      <feTurbulence type="fractalNoise" baseFrequency="0.0032 0.15" numOctaves="3" seed="9" result="noise"/>
-      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.12  0 0 0 0 0.05  0 0 0 1.5 -0.55" result="grain"/>
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.35" numOctaves="2" seed="3" result="noise2"/>
-      <feColorMatrix in="noise2" type="matrix" values="0 0 0 0 1  0 0 0 0 0.9  0 0 0 0 0.75  0 0 0 0.9 -0.5" result="sheen"/>
-      <feMerge result="woodfull"><feMergeNode in="base"/><feMergeNode in="grain"/><feMergeNode in="sheen"/></feMerge>
-      <feComposite in="woodfull" in2="shape" operator="in" result="wood"/>
-      <feGaussianBlur in="shape" stdDeviation="4" result="sb"/>
-      <feComposite in="shape" in2="sb" operator="arithmetic" k2="1" k3="-1" result="rim"/>
-      <feColorMatrix in="rim" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.05  0 0 0 0 0.02  0 0 0 1.3 0" result="rimShade"/>
-      <feMorphology in="shape" operator="dilate" radius="2.5" result="d1"/>
-      <feComposite in="d1" in2="shape" operator="out" result="ring"/>
-      <feFlood flood-color="#d0a24d"/><feComposite in2="ring" operator="in" result="goldFlat"/>
-      <feFlood flood-color="#f8e2a2" flood-opacity=".55"/><feComposite in2="ring" operator="in" result="goldHi"/>
-      <feOffset in="goldHi" dy="-1" result="goldHiOff"/><feComposite in="goldHiOff" in2="ring" operator="in" result="goldHiIn"/>
-      <feMorphology in="shape" operator="dilate" radius="3.7" result="d2"/>
-      <feComposite in="d2" in2="d1" operator="out" result="ring2"/>
-      <feFlood flood-color="#1a0d06" flood-opacity=".85"/><feComposite in2="ring2" operator="in" result="dark"/>
-      <feGaussianBlur in="d2" stdDeviation="5" result="sh"/><feOffset in="sh" dy="2" result="sh2"/>
-      <feColorMatrix in="sh2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" result="shadow"/>
-      <feMerge><feMergeNode in="shadow"/><feMergeNode in="dark"/><feMergeNode in="wood"/><feMergeNode in="rimShade"/><feMergeNode in="goldFlat"/><feMergeNode in="goldHiIn"/></feMerge>
-    </filter>
-    <linearGradient id="kmui-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e2a2"/><stop offset=".45" stop-color="#d0a24d"/><stop offset="1" stop-color="#85601f"/></linearGradient>
-    <g id="kmui-ornament">${ORNAMENT}</g>
+  <defs>${t.defs}
+    <g id="kmui-ornament">${t.ornament}</g>
+    <g id="kmui-shape"></g>
   </defs>
-  <g id="kmui-islands" filter="url(#kmui-fx)" fill="#fff"></g>
+  <use id="kmui-islands" href="#kmui-shape" filter="url(#kmui-fx)" fill="#fff"/>
   <g id="kmui-ornaments"></g>
+  <g id="kmui-decor"></g>
 </svg>`;
 }
 
@@ -95,7 +60,12 @@ export function buildChrome() {
     <div id="kmui-rail" hidden></div>`;
   frame.append(chrome);   /* same layer as the frame, painted on top of the wood */
   const img = $("#kmui-logo img", chrome);
-  img.addEventListener("load", () => scheduleFrame(true));
+  img.addEventListener("load", () => {
+    /* the logo's own proportions: any size of picture is scaled into the logo space without stretching */
+    const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1;
+    $("#kmui-logo")?.style.setProperty("--kmui-logo-ratio", String(Math.round(ratio * 1000) / 1000));
+    scheduleFrame(true);
+  });
   img.addEventListener("error", () => { $("#kmui-logo").hidden = true; document.body.classList.add("kmui-no-logo"); scheduleFrame(true); });
 
   const btn = $("#kmui-players-btn", chrome);
@@ -105,7 +75,12 @@ export function buildChrome() {
     if (ev.target.closest?.("#players, #kmui-players-btn, #context-menu")) return;
     togglePlayers(false);
   }, true);
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") togglePlayers(false); });
+  document.addEventListener("pointerdown", (ev) => {
+    if (!document.body.classList.contains("kmui-cal-open")) return;
+    if (ev.target.closest?.("#simple-timekeeping, #context-menu")) return;
+    toggleCalendar(false);
+  }, true);
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { togglePlayers(false); toggleCalendar(false); } });
 
   renderLogo();
   renderTitle();
@@ -162,20 +137,46 @@ function placeTopLeft() {
   const root = document.documentElement.style;
   const logoEl = $("#kmui-logo");
   const logo = visible(logoEl) ? logoEl.getBoundingClientRect() : null;
-  const edge = document.body.classList.contains("kmui-compact") ? 16 : 20;
-  root.setProperty("--kmui-nav-left", `${Math.round(logo ? logo.right + 10 : edge)}px`);
-  root.setProperty("--kmui-logo-bottom", `${Math.round(logo?.bottom ?? 0)}px`);
+  const compact = document.body.classList.contains("kmui-compact");
+  const edge = compact ? 16 : 20;
+  /* the scene button keeps about 2 cm from the logo (1.5 cm on small screens), whatever the logo's size */
+  const gap = compact ? 57 : 76;
+  root.setProperty("--kmui-nav-left", `${Math.round(logo ? logo.right + gap : edge)}px`);
+  /* the tools column starts under the logo's real bottom edge */
+  if (logo) root.setProperty("--kmui-logo-bottom", `${Math.round(logo.bottom)}px`);
+  else root.removeProperty("--kmui-logo-bottom");
   /* the players button follows the scene button(s) */
   const nav = $("#scene-navigation");
   const parts = navRow(nav).filter(visible);
-  const right = parts.length ? Math.max(...parts.map(c => c.getBoundingClientRect().right)) : (logo ? logo.right + 10 : edge);
+  const right = parts.length ? Math.max(...parts.map(c => c.getBoundingClientRect().right)) : (logo ? logo.right + gap : edge);
   root.setProperty("--kmui-players-left", `${Math.round(right + 8)}px`);
+  const pb = $("#kmui-players-btn");
+  placeTitle(Math.max(right, visible(pb) ? pb.getBoundingClientRect().right : 0));
+}
+/* the title: at the theme's height (frame.titleTop), and never under the scene / players bar.
+   Its board reaches frame.titlePadLeft + 7px past the text; if the bar would reach the board, the title
+   slides right just enough (the macro bar and the Party HUD follow it). */
+function placeTitle(barRight) {
+  const root = document.documentElement.style, title = $("#kmui-title");
+  if (!title || title.hidden) return;
+  const f = theme.current.frame, c = document.body.classList.contains("kmui-compact") ? .78 : 1;
+  root.setProperty("--kmui-title-top", `${Math.round((f.titleTop ?? 7) * c)}px`);
+  const cur = parseFloat(root.getPropertyValue("--kmui-title-shift")) || 0;
+  const r = title.getBoundingClientRect(), natural = r.left - cur;
+  const padL = (f.titlePadLeft ?? 0) * c + 7;
+  const nav = navBar();
+  const boardTop = r.top - (f.titlePadTop ?? 0) * c;
+  const clear = nav && boardTop > nav.bottom + 2;
+  const need = clear ? 0 : Math.max(0, Math.ceil(barRight + 14 - (natural - padL)));
+  if (Math.abs(need - cur) > 1) root.setProperty("--kmui-title-shift", `${need}px`);
 }
 /* the scene button row: everything in #scene-navigation except the dropdown list (v14: #scene-navigation-inactive,
    Monk's Scene Navigation: .inactive-container), which floats under the button */
 function navRow(nav) {
   return nav ? [...nav.children].filter(c => !c.matches(".inactive-container, #scene-navigation-inactive")) : [];
 }
+/* the whole top-left bar: scene button row + players button */
+const navBar = () => unionRect([...navRow($("#scene-navigation")), $("#kmui-players-btn")].filter(Boolean));
 function placePlayers() {
   const b = $("#kmui-players-btn")?.getBoundingClientRect();
   if (b) document.documentElement.style.setProperty("--kmui-players-menu-left", `${Math.round(b.left)}px`);
@@ -186,6 +187,17 @@ function unionRect(els) {
   const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
   const r = Math.max(...rs.map(r => r.right)), b = Math.max(...rs.map(r => r.bottom));
   return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
+}
+/* scene controls row by row (buttons sharing a top edge), for themes that build the frame from boards */
+function controlRows() {
+  const rows = new Map();
+  for (const b of document.querySelectorAll("#scene-controls button.ui-control")) {
+    if (!visible(b)) continue;
+    const r = b.getBoundingClientRect(), key = Math.round(r.top / 4);
+    const cur = rows.get(key);
+    rows.set(key, cur ? { left: Math.min(cur.left, r.left), top: Math.min(cur.top, r.top), right: Math.max(cur.right, r.right), bottom: Math.max(cur.bottom, r.bottom) } : { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+  }
+  return [...rows.values()].sort((a, b) => a.top - b.top);
 }
 /* scene controls: the real height of the buttons, not the stretched column */
 function controlsRect() {
@@ -220,6 +232,7 @@ export function adoptCalendar() {
   if (!cal || !iface) return;
   cal.classList.add("kmui-cal");
   if (cal.parentElement !== iface) iface.append(cal);
+  if (cal.matches("#simple-timekeeping")) addCalendarCog(cal);
   updateWeather(cal);
   if (!calWatch.has(cal)) {
     calWatch.add(cal);
@@ -227,14 +240,33 @@ export function adoptCalendar() {
     new MutationObserver(() => W(() => updateWeather(cal))).observe(cal, { childList: true, characterData: true, subtree: true });
   }
 }
+/* the drawer opens only with our cog: a click on the plaque stays the calendar's own (pause / play time).
+   A click anywhere outside the calendar closes it; clicks inside the drawer keep it open. */
+function addCalendarCog(cal) {
+  if (cal.querySelector(":scope > .kmui-cal-cog")) return;
+  const cog = document.createElement("button");
+  cog.type = "button";
+  cog.className = "kmui-cal-cog";
+  cog.innerHTML = `<i class="fa-solid fa-gear" inert></i>`;
+  cog.dataset.tooltip = L("CalendarDrawer");
+  cog.setAttribute("aria-label", L("CalendarDrawer"));
+  cog.setAttribute("aria-expanded", String(document.body.classList.contains("kmui-cal-open")));
+  cog.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  cog.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); toggleCalendar(); });
+  cal.append(cog);
+}
+export function toggleCalendar(force) {
+  const open = force ?? !document.body.classList.contains("kmui-cal-open");
+  document.body.classList.toggle("kmui-cal-open", open);
+  calendarEl()?.querySelector(":scope > .kmui-cal-cog")?.setAttribute("aria-expanded", String(open));
+}
 function updateWeather(cal) {
   const kind = weatherKind(cal.querySelector("#weather")?.textContent);
   if (cal.dataset.kmuiWeather !== kind) cal.dataset.kmuiWeather = kind;
 }
 Hooks.on("renderApplicationV2", (app, el) => {
   if (!state.on) return;
-  const root = el instanceof HTMLElement ? el : el?.[0];
-  if (!root?.matches?.("#simple-timekeeping, .simple-timekeeping")) return;
+  if (!htmlRoot(el)?.matches?.("#simple-timekeeping, .simple-timekeeping")) return;
   requestAnimationFrame(() => W(adoptCalendar));
 });
 
@@ -249,7 +281,7 @@ export function sceneTooltips() {
 Hooks.on("renderSceneNavigation", () => { if (state.on) requestAnimationFrame(() => W(sceneTooltips)); });
 
 /* ------------------------------------------------------------------ the frame */
-let frameTimer = null, lastKey = "", pmTries = 0;
+let frameTimer = null, lastKey = "", pmTries = 0, hbTries = 0;
 export function scheduleFrame(force = false) {
   if (!state.on) return;
   if (force) lastKey = "";
@@ -270,10 +302,20 @@ function buildFrame() {
 
   /* top-left: the logo has its own block; the scene and players buttons sit on a thin bar the height of a
      button, joined to it. The open scene list is a floating panel, never part of the frame. */
-  topBox(unionRect([$("#kmui-logo")].filter(Boolean)), 6);
-  topBox(unionRect([...navRow($("#scene-navigation")), $("#kmui-players-btn")].filter(Boolean)), 9);
+  const logoR = unionRect([$("#kmui-logo")].filter(Boolean));
+  topBox(logoR, 6);
+  const nav = navBar();
+  topBox(nav, 9);
+  /* the bar runs from the logo to the scene button across the gap between them */
+  if (logoR && nav) rects.push([logoR.right, 0, nav.left - logoR.right, nav.bottom + 9]);
   /* title */
-  const title = $("#kmui-title"); if (title && !title.hidden) topBox(unionRect([title]), 7);
+  const title = $("#kmui-title");
+  if (title && !title.hidden && theme.current.frame.titleBoard !== false) {
+    /* a theme may ask for a longer title board on the left (frame.titlePadLeft, in px) */
+    const tl = (theme.current.frame.titlePadLeft ?? 0) * (compact ? .78 : 1);
+    const tr0 = unionRect([title]);
+    if (tr0) rects.push([tr0.left - 7 - tl, 0, tr0.width + 14 + tl, tr0.bottom + 7]);
+  }
   /* scene controls (both columns) */
   const cr = controlsRect(); if (cr) rects.push([0, 0, cr.right + 7, cr.bottom + 7]);
   /* calendar bar with the ribbons hanging from it, and the calendar itself */
@@ -283,18 +325,22 @@ function buildFrame() {
   /* a thin wood rail under the title: the Carousel or the Party HUD hangs from it */
   const tr = title && !title.hidden ? title.getBoundingClientRect() : null;
   /* Party HUD: centre the cards (not its buttons) under the title */
-  const pmDock = $("#party-monitor-dock.kmui-top"), pmCards = pmDock && $("#party-container", pmDock);
+  const pmDock = $("#party-monitor-dock"), pmCards = pmDock && $("#party-container", pmDock);
   if (pmCards && visible(pmCards)) {
     const r = pmCards.getBoundingClientRect();
     const want = tr ? tr.left + tr.width / 2 : Wd / 2;
-    const cur = parseFloat(pmDock.style.getPropertyValue("--kmui-pm-shift")) || 0;
+    const cur = parseFloat(document.documentElement.style.getPropertyValue("--kmui-pm-shift")) || 0;
     const delta = Math.round(want - (r.left + r.width / 2));
-    if (Math.abs(delta) > 1 && pmTries < 4) { pmTries++; pmDock.style.setProperty("--kmui-pm-shift", `${cur + delta}px`); scheduleFrame(true); return; }
+    if (Math.abs(delta) > 1 && pmTries < 4) { pmTries++; document.documentElement.style.setProperty("--kmui-pm-shift", `${cur + delta}px`); scheduleFrame(true); return; }
     if (Math.abs(delta) <= 1) pmTries = 0;
   }
+  /* Party HUD kept in combat: it sits under the Carousel instead of under the rail */
+  const cdock = $("#combat-dock"), both = document.body.classList.contains("ctd-dock-visible") && document.body.classList.contains("kmui-pm-keep-in-combat");
+  if (both && cdock && visible(cdock)) document.documentElement.style.setProperty("--kmui-pm-top", `${Math.round(cdock.getBoundingClientRect().bottom + 10)}px`);
+  else document.documentElement.style.removeProperty("--kmui-pm-top");
   /* the rail spans the portraits only (the Carousel's buttons sit just outside it) */
-  const hanging = [unionRect([...document.querySelectorAll("#combat-dock .combatant-portrait")]), unionRect(pmCards ? [pmCards] : [])].find(Boolean);
-  document.body.classList.toggle("kmui-has-rail", !!hanging);
+  const hanging = [document.body.classList.contains("kmui-ctd-docked") ? unionRect([...document.querySelectorAll("#combat-dock .combatant-portrait")]) : null,
+    both ? null : unionRect(pmCards ? [pmCards] : [])].find(Boolean);
   const rail = $("#kmui-rail");
   if (rail) {
     rail.hidden = !hanging;
@@ -306,7 +352,20 @@ function buildFrame() {
       document.documentElement.style.setProperty("--kmui-rail-bottom", `${y + th + 10}px`);
     }
   }
-  /* macro bar */
+  /* macro bar: centred on the same line as the title (Foundry centres it in the room between the
+     scene controls and the sidebar, which is off-centre), without running into either of them */
+  const hbEl = $("#hotbar");
+  if (hbEl && visible(hbEl)) {
+    const r = hbEl.getBoundingClientRect();
+    const cur = parseFloat(document.documentElement.style.getPropertyValue("--kmui-hb-shift")) || 0;
+    const axis = tr ? tr.left + tr.width / 2 : Wd / 2;
+    const sb = $("#sidebar")?.getBoundingClientRect();
+    const minL = (cr ? cr.right : E) + 24, maxR = (sb && sb.width ? sb.left : Wd - E) - 24;
+    let delta = Math.round(axis - (r.left + r.width / 2));
+    delta = Math.min(delta, Math.round(maxR - r.right)); delta = Math.max(delta, Math.round(minL - r.left));
+    if (Math.abs(delta) > 1 && hbTries < 4) { hbTries++; document.documentElement.style.setProperty("--kmui-hb-shift", `${cur + delta}px`); scheduleFrame(true); return; }
+    if (Math.abs(delta) <= 1) hbTries = 0;
+  }
   const hb = unionRect([$("#hotbar")].filter(Boolean));
   box(hb, 8);
   if (hb) document.documentElement.style.setProperty("--kmui-hotbar-space", `${Math.round(Ht - hb.top + 18)}px`);
@@ -316,22 +375,31 @@ function buildFrame() {
   lastKey = key;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${Ht}`);
   svg.setAttribute("width", Wd); svg.setAttribute("height", Ht);
-  $("#kmui-islands", svg).innerHTML = rects.map(([x, y, w, h]) =>
+  $("#kmui-shape", svg).innerHTML = rects.map(([x, y, w, h]) =>
     `<rect x="${Math.round(x)}" y="${Math.round(y)}" width="${Math.max(0, Math.round(w))}" height="${Math.max(0, Math.round(h))}" rx="9"/>`).join("");
   const s = compact ? 72 : 92;
   $("#kmui-ornaments", svg).innerHTML =
     `<g transform="translate(-3 ${Ht + 3}) scale(${s / 92} ${-s / 92})"><use href="#kmui-ornament"/></g>` +
     `<g transform="translate(${Wd + 3} ${Ht + 3}) scale(${-s / 92} ${-s / 92})"><use href="#kmui-ornament"/></g>`;
+  const decor = theme.current.frame.decor;
+  if (decor) {
+    const geo = { W: Wd, H: Ht, compact, E, rects,
+      logo: unionRect([$("#kmui-logo")].filter(Boolean)), title: title && !title.hidden ? unionRect([title]) : null,
+      nav,
+      controls: cr, calbar: unionRect([$("#kmui-calbar")]), hotbar: hb, sidebar: unionRect([$("#sidebar-tabs")].filter(Boolean)),
+      controlRows: controlRows() };
+    try { $("#kmui-decor", svg).innerHTML = decor(geo); } catch (e) { console.warn("khitans-multiverse-ui | frame decor", e); }
+  }
 }
 
 /* ------------------------------------------------------------------ watchers */
 export function watch() {
   const ro = new ResizeObserver(() => scheduleFrame());
+  const observed = new WeakSet();
+  const observe = (el) => { if (el && !observed.has(el)) { ro.observe(el); observed.add(el); } };
   const observeAll = () => {
-    for (const sel of ["#scene-navigation", "#scene-controls", "#hotbar", "#sidebar", "#sidebar-tabs", "#kmui-title", "#kmui-logo", "#kmui-players-btn", "#kmui-calbar", "#combat-dock", "#party-monitor-dock"]) {
-      const el = $(sel); if (el && !el.dataset.kmuiObserved) { ro.observe(el); el.dataset.kmuiObserved = "1"; }
-    }
-    const cal = calendarEl(); if (cal && !cal.dataset.kmuiObserved) { ro.observe(cal); cal.dataset.kmuiObserved = "1"; }
+    for (const sel of ["#scene-navigation", "#scene-controls", "#hotbar", "#sidebar", "#sidebar-tabs", "#kmui-title", "#kmui-logo", "#kmui-players-btn", "#kmui-calbar", "#combat-dock", "#party-monitor-dock"]) observe($(sel));
+    observe(calendarEl());
   };
   observeAll();
   /* class changes on these (expanded, collapsed, active tool) move things around */
@@ -346,10 +414,10 @@ export function watch() {
     if (now !== dockShown) { dockShown = now; scheduleFrame(); }
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   for (const h of ["renderSceneNavigation", "renderSceneControls", "renderHotbar", "renderSidebar", "collapseSidebar",
-    "changeSidebarTab", "renderPlayers", "renderPlayerList", "canvasReady", "renderCombatTracker",
+    "changeSidebarTab", "renderPlayers", "canvasReady", "renderCombatTracker",
     "createCombat", "deleteCombat", "updateCombat", "combatStart"]) {
     Hooks.on(h, () => { if (!state.on) return; observeAll(); scheduleFrame(); });
   }
-  for (const h of ["userConnected", "updateUser", "renderPlayers", "renderPlayerList"]) Hooks.on(h, () => { if (state.on) W(renderPlayersButton); });
+  for (const h of ["userConnected", "updateUser", "renderPlayers"]) Hooks.on(h, () => { if (state.on) W(renderPlayersButton); });
 }
 

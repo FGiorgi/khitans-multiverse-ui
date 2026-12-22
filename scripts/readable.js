@@ -4,10 +4,12 @@
    the colour really behind it. If it is below 4.5:1 (3:1 for large text), it gets a colour that reads there:
    the same hue made darker or lighter, else dark ink or light paper. Texts over pictures are left alone
    (they can't be measured). Nothing is stored: the fix lives only on the page shown and is redone on every render. */
-import { W, state, htmlRoot } from "./util.js";
+import { W, state, htmlRoot, contrast } from "./util.js";
+import { theme } from "./themes/index.js";
 
-const INK = "#2b2118", LIGHT = "#fffaf0";
-const PAPER = { r: 247, g: 240, b: 222, a: 1 };
+/* the theme's dark text, light text and page colour */
+const INK = () => theme.current.ink, LIGHT = () => theme.current.light;
+const PAPER = () => theme.current.paper;
 /* our own parchment surfaces (they have a grain image, but the colour under the text is known) */
 const OWN_PAPER = ".journal-entry-content, .journal-entry-page.sheet > .window-content, .application > .window-content, .chat-message, .chat-log, #chat-notifications";
 const MAX_ELEMENTS = 3000;
@@ -22,21 +24,19 @@ export function parseColor(c) {
   if (m) return { r: parseInt(m[1].slice(0, 2), 16), g: parseInt(m[1].slice(2, 4), 16), b: parseInt(m[1].slice(4, 6), 16), a: 1 };
   return null;
 }
-const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
 const blend = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
-export const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+export const ratio = (a, b) => contrast([a.r, a.g, a.b], [b.r, b.g, b.b]);
 
 /* keep the author's hue: darken (on light backgrounds) or lighten (on dark ones) just enough;
    if even that isn't enough, plain ink or paper */
 function readableColor(fg, bg, need) {
-  const toward = ratio(parseColor(INK), bg) >= ratio(parseColor(LIGHT), bg) ? { r: 0, g: 0, b: 0 } : { r: 255, g: 255, b: 255 };
+  const toward = ratio(parseColor(INK()), bg) >= ratio(parseColor(LIGHT()), bg) ? { r: 0, g: 0, b: 0 } : { r: 255, g: 255, b: 255 };
   const solid = blend(fg, bg);
   for (let k = 0.1; k <= 0.9; k += 0.1) {
     const c = { r: solid.r + (toward.r - solid.r) * k, g: solid.g + (toward.g - solid.g) * k, b: solid.b + (toward.b - solid.b) * k, a: 1 };
     if (ratio(c, bg) >= need + 0.1) return `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
   }
-  return toward.r === 0 ? INK : LIGHT;
+  return toward.r === 0 ? INK() : LIGHT();
 }
 
 /* the colour behind an element: its own and its ancestors' background colours, stacked;
@@ -48,11 +48,11 @@ function backdrop(el) {
     const c = parseColor(cs.backgroundColor);
     if (c && c.a > 0) { layers.push(c); if (c.a >= .99) break; }
     if (cs.backgroundImage && cs.backgroundImage !== "none") {
-      if (e.matches(OWN_PAPER)) { layers.push(PAPER); break; }
+      if (e.matches(OWN_PAPER)) { layers.push(PAPER()); break; }
       return null;
     }
   }
-  if (!layers.length || layers[layers.length - 1].a < .99) layers.push(PAPER);
+  if (!layers.length || layers[layers.length - 1].a < .99) layers.push(PAPER());
   return layers.reverse().reduce((acc, c) => blend(c, acc));
 }
 

@@ -2,7 +2,9 @@
   "KMUI": {
     "Settings": {
       "Enabled": "Use Khitan's Multiverse UI",
-      "EnabledHint": "The themed interface (currently Wood & Parchment) on this computer. Turn it off to get Foundry's own interface back (the page reloads and your colour scheme is restored).",
+      "EnabledHint": "The themed interface on this computer. Turn it off to get Foundry's own interface back (the page reloads and your colour scheme is restored).",
+      "Theme": "Theme",
+      "ThemeHint": "The look of the interface for everyone in this world. Each player can still turn the interface off for themselves. The page reloads.",
       "Compact": "Compact layout",
       "CompactHint": "Smaller frame, buttons and sidebar for laptop screens. Automatic switches it on below 1600×900.",
       "CompactAuto": "Automatic",
@@ -21,7 +23,7 @@
       "Calendar": "Calendar element",
       "CalendarHint": "Technical address (CSS selector) of the calendar module's widget. The interface moves it into the top-right calendar bar. Leave the default unless asked.",
       "Journal": "Journal style",
-      "JournalHint": "Themed: parchment pages with our headings and links; the game system's and the author's own colours always win, and any text that would be hard to read is fixed automatically. Frame only: parchment window, page content as the system draws it. Off: journals are left entirely to Foundry and the system.",
+      "JournalHint": "Themed: pages, headings and links in the theme's look; the game system's and the author's own colours always win, and any text that would be hard to read is fixed automatically. Frame only: themed window, page content as the system draws it. Off: journals are left entirely to Foundry and the system.",
       "JournalThemed": "Themed",
       "JournalFrame": "Frame only",
       "JournalOff": "Off"
@@ -43,11 +45,8 @@
       "Title": "Party HUD bars and badges",
       "Hint": "Each field is a path inside the actor's data (what comes after \"system.\"). Click a field to pick from the paths your actors really have, with a sample value. A bar left empty shows the actor's own token bar instead; a badge left empty is not shown.",
       "Example": "Example: a path to an object with value and max (like attributes.hp) needs no Max field. Icons are Font Awesome classes, e.g. fa-solid fa-heart.",
-      "PresetLabel": "Start from",
-      "Apply": "Fill in",
-      "Preset": {
-        "none": "Empty (token bars only)"
-      },
+      "Reset": "Reset",
+      "ResetHint": "Empty every field (bars fall back to the token bars). Nothing is saved until you press Save.",
       "Bar": "Bar {n}",
       "Badge": "Badge {n}",
       "TokenBar": "empty = token bar {n}",
@@ -58,6 +57,11 @@
       "Color": "Colour",
       "Icon": "Icon",
       "MaxAuto": "automatic"
-    }
+    },
+    "Theme": {
+      "WoodParchment": "Wood & Parchment",
+      "BlackFlag": "Black Flag"
+    },
+    "CalendarDrawer": "Open / close the calendar drawer"
   }
 }

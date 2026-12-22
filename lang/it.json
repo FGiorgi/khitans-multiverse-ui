@@ -2,7 +2,9 @@
   "KMUI": {
     "Settings": {
       "Enabled": "Usa Khitan's Multiverse UI",
-      "EnabledHint": "L'interfaccia a tema (per ora Legno e Pergamena) su questo computer. Disattivala per tornare all'interfaccia di Foundry (la pagina si ricarica e lo schema di colori torna com'era).",
+      "EnabledHint": "L'interfaccia a tema su questo computer. Disattivala per tornare all'interfaccia di Foundry (la pagina si ricarica e lo schema di colori torna com'era).",
+      "Theme": "Tema",
+      "ThemeHint": "L'aspetto dell'interfaccia per tutti in questo mondo. Ogni giocatore può comunque disattivare l'interfaccia per sé. La pagina si ricarica.",
       "Compact": "Layout compatto",
       "CompactHint": "Cornice, pulsanti e barra laterale più piccoli per gli schermi dei portatili. Automatico lo attiva sotto 1600×900.",
       "CompactAuto": "Automatico",
@@ -21,7 +23,7 @@
       "Calendar": "Elemento del calendario",
       "CalendarHint": "Indirizzo tecnico (selettore CSS) del widget del modulo calendario. L'interfaccia lo sposta nella barra del calendario in alto a destra. Lascia il valore predefinito, salvo indicazioni.",
       "Journal": "Stile dei diari",
-      "JournalHint": "A tema: pagine di pergamena con i nostri titoli e collegamenti; i colori del sistema di gioco e dell'autore hanno sempre la precedenza e i testi difficili da leggere vengono corretti da soli. Solo cornice: finestra di pergamena, contenuto della pagina come lo disegna il sistema. Disattivato: i diari restano interamente a Foundry e al sistema.",
+      "JournalHint": "A tema: pagine, titoli e collegamenti nello stile del tema; i colori del sistema di gioco e dell'autore hanno sempre la precedenza e i testi difficili da leggere vengono corretti da soli. Solo cornice: finestra a tema, contenuto della pagina come lo disegna il sistema. Disattivato: i diari restano interamente a Foundry e al sistema.",
       "JournalThemed": "A tema",
       "JournalFrame": "Solo cornice",
       "JournalOff": "Disattivato"
@@ -43,11 +45,8 @@
       "Title": "Barre e distintivi del Party HUD",
       "Hint": "Ogni campo è un percorso nei dati dell'attore (quello che viene dopo \"system.\"). Fai clic su un campo per scegliere tra i percorsi che i tuoi attori hanno davvero, con un valore di esempio. Una barra lasciata vuota mostra invece la barra del token dell'attore; un distintivo vuoto non viene mostrato.",
       "Example": "Esempio: un percorso verso un oggetto con value e max (come attributes.hp) non ha bisogno del Percorso massimo. Le icone sono classi Font Awesome, es. fa-solid fa-heart.",
-      "PresetLabel": "Parti da",
-      "Apply": "Compila",
-      "Preset": {
-        "none": "Vuoto (solo barre del token)"
-      },
+      "Reset": "Ripristina",
+      "ResetHint": "Svuota tutti i campi (le barre tornano a quelle del token). Nulla viene salvato finché non premi Salva.",
       "Bar": "Barra {n}",
       "Badge": "Distintivo {n}",
       "TokenBar": "vuoto = barra del token {n}",
@@ -58,6 +57,11 @@
       "Color": "Colore",
       "Icon": "Icona",
       "MaxAuto": "automatico"
-    }
+    },
+    "Theme": {
+      "WoodParchment": "Legno e Pergamena",
+      "BlackFlag": "Black Flag"
+    },
+    "CalendarDrawer": "Apri / chiudi il cassetto del calendario"
   }
 }

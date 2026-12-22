@@ -23,6 +23,7 @@ export async function boot(q) {
   hooks.call = Hooks.callAll;
   const values = { "core.uiConfig": { colorScheme: { applications: "dark", interface: "dark" } } }, reg = {};
   if (q.get("logo")) values[`${MOD}.logo`] = q.get("logo");
+  if (q.get("theme")) values[`${MOD}.theme`] = q.get("theme");
   const coll = (arr) => { const m = new Map(arr.map(x => [x.id, x])); m.contents = arr; return m; };
   class ApplicationV2 {
     static DEFAULT_OPTIONS = {};
@@ -55,13 +56,13 @@ export async function boot(q) {
   Object.assign(globalThis, {
     Hooks,
     game: {
-      version: "14.370", ready: false, settings, modules, user: { ...users[0] }, users: coll(users), actors: coll(actors),
+      version: "14.371", ready: false, settings, modules, user: { ...users[0] }, users: coll(users), actors: coll(actors),
       i18n: { lang, has: k => typeof getP(translations, k) === "string", localize: k => getP(translations, k) ?? k,
         format: (k, d) => String(getP(translations, k) ?? k).replace(/\{(\w+)\}/g, (_, x) => d?.[x] ?? "") },
       world: { id: "w", title: "The Drowned Coast Campaign" }, system: { id: systemId, version: "1" },
     },
     foundry: {
-      utils: { deepClone: o => structuredClone(o), getProperty: getP, saveDataToFile: () => {} },
+      utils: { deepClone: o => structuredClone(o), getProperty: getP, saveDataToFile: () => {}, getRoute: (path) => `/${String(path).replace(/^\/+/, "")}` },
       documents: { TokenDocument: { getTrackedAttributes: fakeTrackedAttributes } },
       applications: { api: { ApplicationV2 }, sidebar: { Sidebar: { TABS: {} } } },
     },
@@ -71,6 +72,8 @@ export async function boot(q) {
   await import(`/modules/${MOD}/scripts/main.js`);
   Hooks.callAll("init"); Hooks.callAll("setup"); game.ready = true; Hooks.callAll("ready");
   await new Promise(r => setTimeout(r, 100));
+  /* like the real Party HUD: it sets its portrait size, aspect and roundness as variables on <html> */
+  if (full) for (const [k, v] of Object.entries({ "--pmd-portrait-width": "70px", "--pmd-portrait-aspect": "1.5", "--pmd-portrait-border-radius": "20%" })) document.documentElement.style.setProperty(k, v);
   if (full) { Hooks.callAll("renderApplicationV2", {}, document.getElementById("party-monitor-dock")); Hooks.callAll("renderApplicationV2", {}, document.getElementById("simple-timekeeping")); }
   if (full && q.get("party")) await settings.set(MOD, "partyHud", JSON.parse(q.get("party")));
   const api = game.modules.get(MOD).api;
@@ -83,6 +86,7 @@ export async function boot(q) {
     case "tabs": await api.tabs(); break;
     case "party-config": await api.party(); break;
     case "journal": openJournal(); break;
+    case "sheets": openSheets(); break;
     case "journal-boxes": openJournal(true); break;
     case "journal-frame": await settings.set(MOD, "journalStyle", "frame"); openJournal(true); break;
     case "combat": document.getElementById("combat-dock").style.display = ""; document.body.classList.add("ctd-dock-visible"); break;
@@ -120,6 +124,33 @@ function openJournal(boxes = false) {
       </section></article></div></section>
   </section>`;
   document.body.append(el);
-  if (boxes) el.querySelector(".journal-entry-content").scrollTop = 99999;
+  /* scrolled to the end; again once fonts have loaded (they change the page height, which made the shot flaky) */
+  if (boxes) { const c = el.querySelector(".journal-entry-content"), end = () => { c.scrollTop = 99999; }; end(); document.fonts.ready.then(end); setTimeout(end, 1200); }
   Hooks.callAll("renderApplicationV2", {}, el);   // as Foundry does when a journal opens
+}
+
+/* a game system's actor sheet and item sheet (the theme must not touch anything inside them: only the title bar)
+   next to one of Foundry's own settings windows (themed as usual) */
+function openSheets() {
+  const forced = document.body.classList.contains("theme-dark") ? "dark" : "light";
+  const body = (kind) => `<section class="window-content standin-system-sheet">
+      <nav class="tabs"><a class="item active" data-tab="main">Main</a><a class="item" data-tab="gear">Gear</a></nav>
+      <h2>${kind === "actor" ? "Captain Vex" : "Cutlass"}</h2><p>Some <strong>system</strong> text and a <a class="content-link">link</a>.</p>
+      <div class="form-group"><label>Strength</label><input type="text" value="3"><select><option>Agile</option></select></div>
+      <textarea>Notes</textarea><button type="button">Roll</button>
+      <footer class="form-footer"><button type="submit" class="default">Save</button></footer></section>`;
+  const mk = (id, kind, left) => {
+    const el = document.createElement("div");
+    el.className = `application sheet ${kind} themed theme-${forced}`; el.id = id;
+    el.style.cssText = `left:${left}px;top:90px;width:380px;height:420px`;
+    el.innerHTML = `<header class="window-header"><i class="window-icon fa-solid fa-user"></i><h1 class="window-title">${kind} sheet</h1><button type="button" class="header-control icon fa-solid fa-xmark"></button></header>${body(kind)}`;
+    document.body.append(el);
+    Hooks.callAll("renderApplicationV2", { document: { documentName: kind === "actor" ? "Actor" : "Item" } }, el);
+  };
+  mk("actor-standin", "actor", 330); mk("item-standin", "item", 730);
+  const cfg = document.createElement("div");
+  cfg.className = "application sheet scene-config"; cfg.id = "config-standin";
+  cfg.style.cssText = "left:330px;top:530px;width:380px;height:200px";
+  cfg.innerHTML = `<header class="window-header"><h1 class="window-title">Foundry settings window</h1></header><section class="window-content"><p>Foundry's own window stays themed.</p><footer class="form-footer"><button type="submit">Save</button></footer></section>`;
+  document.body.append(cfg);
 }

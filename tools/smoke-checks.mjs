@@ -13,14 +13,14 @@ async function run(ctx) {
   const expect = (ok, what) => { if (!ok) problems.push(["check", new Error(what)]); else passed++; };
   ctx.report = () => passed;
   const tick = (ms = 120) => new Promise(r => setTimeout(r, ms));
-  const rawKeys = html => (String(html).match(/\b(KMUI|Tabs|Party|Settings)\.[A-Z]\w*/g) ?? []).filter(k => !/^Party\.(Preset)$/.test(k));
+  const rawKeys = html => (String(html).match(/\b(KMUI|Tabs|Party|Settings)\.[A-Z]\w*/g) ?? []);
   const api = game.modules.get(MOD)?.api;
   expect(api && ["rebuild", "report", "tabs", "party"].every(k => typeof api[k] === "function"), "api has rebuild/report/tabs/party");
 
   /* ---- theme off: nothing added, colour scheme restored */
   if (!values[`${MOD}.enabled`]) {
     expect(!doc.body.classList.contains("kmui"), "theme off: body has no kmui class");
-    expect(!$("#kmui-css") && !$("#kmui-frame-layer"), "theme off: no stylesheet, no frame");
+    expect(!$("#kmui-css") && !$("#kmui-theme-css") && !$("#kmui-frame-layer"), "theme off: no stylesheet, no frame");
     const cs = game.settings.get("core", "uiConfig")?.colorScheme ?? {};
     expect(cs.applications === "dark" && cs.interface === "dark", `theme off: colour scheme restored (got ${JSON.stringify(cs)})`);
     expect(Object.keys(game.settings.get(MOD, "saved") ?? {}).length === 0, "theme off: saved scheme cleared");
@@ -29,13 +29,36 @@ async function run(ctx) {
 
   /* ---- theme on */
   expect(doc.body.classList.contains("kmui"), "body has kmui class");
-  expect($("#kmui-css")?.getAttribute("href") === `modules/${MOD}/styles/kmui.css`, "stylesheet link added");
+  /* ---- themes: shared layout + the chosen theme's stylesheet; unknown theme ids fall back to the default */
+  const reg = game.settings.settings.get(`${MOD}.theme`);
+  const ids = Object.keys(reg?.choices ?? {});
+  expect(reg?.scope === "world" && reg?.requiresReload && ids.length >= 1, "theme setting: world scope, needs reload, has choices");
+  const picked = game.settings.get(MOD, "theme");
+  const wantTheme = ids.includes(picked) ? picked : reg?.default;
+  expect($("#kmui-css")?.getAttribute("href") === `modules/${MOD}/styles/core.css`, "layout stylesheet link added");
+  expect($("#kmui-theme-css")?.getAttribute("href") === `modules/${MOD}/styles/themes/${wantTheme}.css`, `theme stylesheet for "${wantTheme}" added (setting: ${picked})`);
+  expect(doc.body.classList.contains(`kmui-theme-${wantTheme}`) && [...doc.body.classList].filter(c => c.startsWith("kmui-theme-")).length === 1, "body has exactly one theme class");
+  expect(!!$("#kmui-frame filter#kmui-fx") && !!$("#kmui-frame #kmui-ornament *"), "frame has the theme's filter and ornament");
+  expect($("#kmui-theme-css")?.compareDocumentPosition($("#kmui-css")) & 2, "theme stylesheet comes after the layout one");
   expect(!!$("#kmui-frame-layer #kmui-frame") && !!$("#kmui-chrome"), "frame layer and chrome built");
   expect($("#kmui-title .kmui-title-text")?.textContent === game.world.title, "title defaults to the world name");
   const cs = game.settings.get("core", "uiConfig")?.colorScheme ?? {};
-  expect(cs.applications === "light" && cs.interface === "light", "colour scheme forced light");
-  expect(game.settings.get(MOD, "saved")?.colorScheme?.interface === "dark", "previous colour scheme remembered");
+  /* the colour scheme follows the theme (Wood & Parchment light, Black Flag dark); the user's own one is
+     remembered whenever the theme had to change it (the stand-in user starts on dark) */
+  const { THEMES } = await import(new URL("../scripts/themes/index.js", import.meta.url).href);
+  const scheme = (THEMES.find(t => t.id === wantTheme) ?? THEMES[0]).scheme;
+  expect(cs.applications === scheme && cs.interface === scheme, `colour scheme follows the theme (${scheme})`);
+  const saved = game.settings.get(MOD, "saved")?.colorScheme?.interface;
+  expect(scheme === "dark" ? (saved === undefined || saved === "dark") : saved === "dark", "previous colour scheme remembered");
   expect($("#hud")?.classList.contains("theme-dark"), "token HUD keeps the previous (dark) scheme");
+  /* system sheets keep the user's own scheme (dark here); Foundry's own windows follow the theme */
+  for (const [name, cls] of [["Actor", "actor"], ["Item", "item"], ["Scene", "scene-config"]]) {
+    const el = doc.createElement("div"); el.className = `application sheet ${cls} themed theme-${scheme}`; doc.body.append(el);
+    Hooks.callAll("renderApplicationV2", { document: { documentName: name } }, el);
+    const want = name === "Scene" ? scheme : "dark";
+    expect(el.classList.contains(`theme-${want}`) && [...el.classList].filter(c => c.startsWith("theme-")).length === 1, `${name} sheet on the ${want} scheme`);
+    el.remove();
+  }
   expect(doc.body.classList.contains("kmui-no-logo") && $("#kmui-logo")?.hidden, "no logo by default");
 
   /* ---- journal style setting */
@@ -62,7 +85,7 @@ async function run(ctx) {
 
   /* ---- windows render, texts are translated */
   const { TabsConfig } = await import(new URL(`file://${ctx.dir}/scripts/tabs.js`).href);
-  const { PartyConfig, PRESETS } = await import(new URL(`file://${ctx.dir}/scripts/party.js`).href);
+  const { PartyConfig } = await import(new URL(`file://${ctx.dir}/scripts/party.js`).href);
   const tw = await new TabsConfig().render(true);
   expect(tw.element.querySelectorAll("input[type=checkbox]").length >= 4, "Choose tabs window lists the tabs");
   expect(tw.element.querySelector('input[name="gm.settings"]')?.disabled === true, "Settings checkbox locked for the GM");
@@ -75,7 +98,6 @@ async function run(ctx) {
   const pw = await new PartyConfig().render(true);
   expect(pw.element.querySelectorAll('input[name^="bars."], input[name^="badges."]').length === 16, "Party window: 2 bars × 4 fields + 2 badges × 4 fields");
   expect(rawKeys(pw.element.innerHTML).length === 0, `Party window: untranslated keys ${rawKeys(pw.element.innerHTML).join(", ")}`);
-  expect(Object.keys(PRESETS).includes("none"), "presets include None");
   const { pathSuggestions } = await import(new URL(`file://${ctx.dir}/scripts/party.js`).href);
   const sug = pathSuggestions();
   const firstSys = game.actors.contents.find(x => x.hasPlayerOwner)?.system ?? game.actors.contents[0].system;
@@ -87,7 +109,11 @@ async function run(ctx) {
     expect(pw.element.querySelector('input[name="bars.0.max"]').placeholder.length > 0, "a value+max path marks Max as automatic");
   }
   void firstSys;
-  await PartyConfig.onPreset.call(pw, {});
+  /* Reset empties the form (nothing saved until Save) */
+  pw.element.querySelector('input[name="badges.0.label"]').value = "Something";
+  expect(pw.element.querySelector('[data-action="reset"]'), "Party window has a Reset button");
+  await PartyConfig.onReset.call(pw, {});
+  expect(pw.element.querySelector('input[name="badges.0.label"]').value === "" && pw.element.querySelector('input[name="bars.0.path"]').value === "", "Reset empties the Party window fields");
 
   /* ---- support report */
   api.report();
@@ -102,9 +128,21 @@ async function run(ctx) {
   Hooks.callAll("renderApplicationV2", {}, $("#party-monitor-dock"));
   Hooks.callAll("renderApplicationV2", {}, $("#simple-timekeeping"));
   await tick();
-  const dock = $("#party-monitor-dock");
-  expect(dock?.parentElement?.id === "interface" && dock.classList.contains("kmui-top"), "Party HUD moved into #interface");
+  let dock = $("#party-monitor-dock");
+  expect(dock?.parentElement?.id === "interface", "Party HUD moved into #interface");
   expect(dock.querySelector(".kmui-pm-minus") && dock.querySelector(".kmui-pm-plus"), "Party HUD size buttons recognised");
+  /* the module redraws itself into its own corner: it must be back in place before the next paint */
+  {
+    const side = doc.createElement("div"); side.id = "kmui-test-side"; doc.body.append(side);
+    const fresh = dock.cloneNode(true);
+    fresh.querySelectorAll(".kmui-pm, .kmui-pm-badges").forEach(e => e.remove());
+    dock.remove(); side.append(fresh);
+    await Promise.resolve(); await Promise.resolve();
+    expect(fresh.parentElement?.id === "interface", "redrawn Party HUD is put back before the next paint (no flicker)");
+    expect(fresh.querySelectorAll(".kmui-pm").length === 3, "redrawn Party HUD cards are dressed before the next paint");
+    side.remove();
+  }
+  dock = $("#party-monitor-dock");
   const cards = [...dock.querySelectorAll(".kmui-pm")];
   expect(cards.length === 3, `a decoration under each of the 3 portraits (got ${cards.length})`);
   const sys = FAKE_SYSTEMS[systemId];
@@ -135,4 +173,18 @@ async function run(ctx) {
   expect(cal?.parentElement?.id === "interface" && cal.classList.contains("kmui-cal"), "calendar moved into #interface");
   expect(cal?.dataset.kmuiWeather === "rain", `weather symbol from text (got ${cal?.dataset.kmuiWeather})`);
   expect(doc.body.classList.contains("kmui-has-calendar"), "calendar bar opened");
+  /* drawer: only our cog opens it; a click elsewhere closes it; the plaque's own click is left to the calendar */
+  const cog = cal?.querySelector(":scope > .kmui-cal-cog");
+  expect(!!cog, "calendar cog button added");
+  const win = window, PE = win.PointerEvent ?? win.MouseEvent;
+  cal?.querySelector("#date-time-text")?.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  expect(!doc.body.classList.contains("kmui-cal-open"), "a click on the plaque does not open the drawer");
+  cog?.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  expect(doc.body.classList.contains("kmui-cal-open") && cog?.getAttribute("aria-expanded") === "true", "cog opens the drawer");
+  cal?.querySelector("#weather")?.dispatchEvent(new PE("pointerdown", { bubbles: true }));
+  expect(doc.body.classList.contains("kmui-cal-open"), "a click inside the drawer keeps it open");
+  doc.getElementById("board")?.dispatchEvent(new PE("pointerdown", { bubbles: true })) ?? doc.body.dispatchEvent(new PE("pointerdown", { bubbles: true }));
+  expect(!doc.body.classList.contains("kmui-cal-open"), "a click elsewhere closes the drawer");
+  cog?.dispatchEvent(new win.MouseEvent("click", { bubbles: true })); cog?.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  expect(!doc.body.classList.contains("kmui-cal-open"), "the cog closes the drawer again");
 }

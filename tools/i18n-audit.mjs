@@ -18,7 +18,7 @@ const en = join(dir, "lang/en.json"), it = join(dir, "lang/it.json");
 if (existsSync(en)) {
   const flat = (o, p = "") => Object.entries(o).flatMap(([k, v]) => typeof v === "object" ? flat(v, p + k + ".") : [[p + k, v]]);
   const E = new Map(flat(JSON.parse(readFileSync(en, "utf8")))); const I = existsSync(it) ? new Map(flat(JSON.parse(readFileSync(it, "utf8")))) : new Map();
-  const miss = [...E.keys()].filter(k => !I.has(k)); const same = [...E.keys()].filter(k => I.has(k) && I.get(k) === E.get(k) && /[a-z]{4}/i.test(E.get(k)));
+  const miss = [...E.keys()].filter(k => !I.has(k)); const same = [...E.keys()].filter(k => I.has(k) && I.get(k) === E.get(k) && /[a-z]{4}/i.test(E.get(k)) && !/\.Theme\.[A-Za-z]+$/.test(k));   // theme names are proper names
   console.log(`lang: ${E.size} keys, missing in it.json: ${miss.length}, identical to English: ${same.length}`);
   miss.forEach(k => console.log(`  MISSING ${k}`)); same.slice(0, 20).forEach(k => console.log(`  SAME?   ${k} = "${E.get(k)}"`)); missing += miss.length;
 }

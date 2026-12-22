@@ -29,6 +29,8 @@ console.error = (...a) => { problems.push(["console.error", a[0]]); };
 
 // --off: the user has turned the theme off after using it (it must put the colour scheme back)
 const settings = args.includes("--off") ? { [`${manifest.id}.enabled`]: false, [`${manifest.id}.saved`]: { colorScheme: { applications: "dark", interface: "dark" } }, "core.uiConfig": { colorScheme: { applications: "light", interface: "light" } } } : {};
+// --theme <id>: the GM picked this theme (an unknown id must fall back to the default theme)
+if (opt("--theme")) settings[`${manifest.id}.theme`] = opt("--theme");
 const mock = createMock({ lang, isGM: !args.includes("--player"), systemId, translations, full, settings });
 mock.modules.set(manifest.id, { id: manifest.id, active: true, version: manifest.version, title: manifest.title });
 for (const r of manifest.relationships?.requires ?? []) mock.modules.set(r.id, { id: r.id, active: true, api: undefined });
@@ -51,7 +53,7 @@ problems.push(...mock.hookErrors.map(h => [`hook ${h.hook}`, h.error]));
 console.warn = origWarn; console.error = origError;
 
 const api = mock.modules.get(manifest.id)?.api;
-console.log(`== ${manifest.id} ${manifest.version} · ${full ? "FULL" : "BARE"}${args.includes("--off") ? " · THEME OFF" : ""} · system ${systemId} · lang ${lang} · ${mock.game.user.isGM ? "GM" : "player"}`);
+console.log(`== ${manifest.id} ${manifest.version} · ${full ? "FULL" : "BARE"}${args.includes("--off") ? " · THEME OFF" : ""}${opt("--theme") ? ` · theme setting "${opt("--theme")}"` : ""} · system ${systemId} · lang ${lang} · ${mock.game.user.isGM ? "GM" : "player"}`);
 console.log(`settings registered: ${Object.keys(mock.registered).length}, menus: ${Object.keys(mock.menus).length}, api: ${api ? Object.keys(api).join(", ") : "none"}`);
 if (stats.passed !== null) console.log(`built-in checks passed: ${stats.passed}`);
 console.log(`notifications: ${mock.notes.length}, files saved: ${mock.files.map(f => f.name).join(", ") || "none"}`);
